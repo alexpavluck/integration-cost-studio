@@ -76,7 +76,6 @@ export function updateCategory(
       Category,
       | "name"
       | "canIntegrate"
-      | "plannedIntegration"
       | "governmentFunded"
       | "integratedCost"
       | "transitionCost"
@@ -164,7 +163,6 @@ export function addCategory(scenario: Scenario): Scenario {
     id,
     name: "New category",
     canIntegrate: true,
-    plannedIntegration: false,
     governmentFunded: false,
     perProgram,
     integratedCost: 150,
@@ -214,22 +212,3 @@ export function removeProgram(scenario: Scenario, programId: string): Scenario {
 }
 
 export { RESOURCE_TYPES };
-
-/**
- * Overwrite every category's plan flag from a selection — how "adopt the
- * optimizer's answer" is applied. Categories outside the selection are planned
- * out, so adopting is a replacement rather than a merge of two plans.
- */
-export function setPlannedIntegration(
-  scenario: Scenario,
-  mergedCategoryIds: string[],
-): Scenario {
-  const selected = new Set(mergedCategoryIds);
-  return {
-    ...scenario,
-    categories: scenario.categories.map((category) => ({
-      ...category,
-      plannedIntegration: category.canIntegrate && selected.has(category.id),
-    })),
-  };
-}

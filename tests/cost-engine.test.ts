@@ -33,7 +33,6 @@ function makeScenario(overrides?: {
     id: "a",
     name: "Category A",
     canIntegrate: true,
-    plannedIntegration: true,
     governmentFunded: overrides?.governmentFundedA ?? false,
     perProgram: {
       p1: entry(100, draw(10, 1, 1)),
@@ -47,7 +46,6 @@ function makeScenario(overrides?: {
     id: "b",
     name: "Category B",
     canIntegrate: false, // non-negotiable
-    plannedIntegration: false,
     governmentFunded: false,
     perProgram: {
       p1: entry(40, draw(5, 0, 1)),
