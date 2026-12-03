@@ -35,15 +35,29 @@ export function paybackLabel(
 }
 
 /**
+ * A number as it appears in an input: thousands separated by commas, up to two
+ * decimals, e.g. 1765000 → "1,765,000".
+ */
+export function formatNumber(value: number): string {
+  return value.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
+/** Reads typed text back into a number, ignoring commas and spaces. */
+export function parseNumber(raw: string): number {
+  const cleaned = raw.replace(/[,\s]/g, "");
+  return cleaned === "" ? Number.NaN : Number(cleaned);
+}
+
+/**
  * Guards a numeric text input against blank/NaN entries, which would otherwise
  * silently poison every downstream sum. Returns the fallback when unparseable.
  */
 export function toNonNegativeNumber(raw: string, fallback: number): number {
-  const value = Number(raw);
+  const value = parseNumber(raw);
   return Number.isFinite(value) ? Math.max(0, value) : fallback;
 }
 
 export function toNumber(raw: string, fallback: number): number {
-  const value = Number(raw);
+  const value = parseNumber(raw);
   return Number.isFinite(value) ? value : fallback;
 }

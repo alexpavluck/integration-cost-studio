@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { money, paybackLabel, signedMoney } from "../lib/format.ts";
+import {
+  formatNumber,
+  money,
+  parseNumber,
+  paybackLabel,
+  signedMoney,
+  toNonNegativeNumber,
+} from "../lib/format.ts";
 import { countOf, periodTerms } from "../lib/period.ts";
 
 test("payback is expressed in whole years, rounded up", () => {
@@ -39,4 +46,16 @@ test("payback reads in the scenario's period: rounds or years", () => {
   assert.equal(paybackLabel(2.5), "3 years");
   assert.equal(countOf(5, periodTerms("year")), "5 years");
   assert.equal(periodTerms(undefined).per, "/yr");
+});
+
+test("inputs show thousands separators and read them back", () => {
+  assert.equal(formatNumber(1765000), "1,765,000");
+  assert.equal(formatNumber(52), "52");
+  assert.equal(formatNumber(0.5), "0.5");
+  assert.equal(parseNumber("1,765,000"), 1765000);
+  assert.equal(parseNumber(" 12 000 "), 12000);
+  assert.ok(Number.isNaN(parseNumber("")));
+  assert.equal(toNonNegativeNumber("2,500", 7), 2500);
+  assert.equal(toNonNegativeNumber("abc", 7), 7);
+  assert.equal(toNonNegativeNumber("", 7), 7);
 });

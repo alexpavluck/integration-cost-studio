@@ -86,7 +86,7 @@ export function ConstraintSetup({
                   <div className={`usage-fill${over ? " over" : ""}`} style={{ width: `${Math.min(100, utilization * 100)}%` }} />
                 </div>
                 <div className={`usage-note${over ? " over" : ""}`}>
-                  Status quo {Math.round(used)} ({pct(utilization)}) · leanest {Math.round(leanest)}
+                  Status quo {Math.round(used).toLocaleString()} ({pct(utilization)}) · leanest {Math.round(leanest).toLocaleString()}
                   {over ? " · over ceiling" : ""}
                 </div>
               </div>
