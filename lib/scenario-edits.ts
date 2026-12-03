@@ -72,7 +72,15 @@ export function updateCategory(
   scenario: Scenario,
   categoryId: string,
   patch: Partial<
-    Pick<Category, "name" | "canIntegrate" | "plannedIntegration" | "governmentFunded">
+    Pick<
+      Category,
+      | "name"
+      | "canIntegrate"
+      | "plannedIntegration"
+      | "governmentFunded"
+      | "integratedCost"
+      | "transitionCost"
+    >
   >,
 ): Scenario {
   return mapCategory(scenario, categoryId, (category) => ({
