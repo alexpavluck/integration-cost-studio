@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createBlankScenario, createExampleScenario, type Scenario } from "../lib/model.ts";
-import { comparePlanToBest, runStage1, type Objective } from "../lib/optimizer.ts";
+import { runStage1, type Objective } from "../lib/optimizer.ts";
 import { runStage2 } from "../lib/robustness.ts";
 import { buildShareUrl, readStateFromHash } from "../lib/share.ts";
 import { periodTerms } from "../lib/period.ts";
@@ -39,10 +39,6 @@ export default function Home() {
   }, []);
 
   const stage1 = useMemo(() => runStage1(scenario, objective), [scenario, objective]);
-  const comparison = useMemo(
-    () => comparePlanToBest(scenario, stage1),
-    [scenario, stage1],
-  );
   const stage2 = useMemo(
     () => runStage2(scenario, stage1.finalists),
     [scenario, stage1.finalists],
@@ -131,7 +127,6 @@ export default function Home() {
           <DataEntry
             scenario={scenario}
             setScenario={setScenario}
-            comparison={comparison}
             middleSlot={
               <ConstraintSetup
                 scenario={scenario}
