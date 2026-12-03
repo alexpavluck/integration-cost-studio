@@ -197,8 +197,11 @@ export function DataEntry({
                 <table className="entry-table">
                   <thead>
                     <tr>
+                      <th scope="col" className="group-col">
+                        <span className="visually-hidden">Arrangement</span>
+                      </th>
                       <th scope="col">Program</th>
-                      <th scope="col">Standalone ${t.per}</th>
+                      <th scope="col">Cost {t.per}</th>
                       {RESOURCE_TYPES.map((resource) => (
                         <th scope="col" key={resource.id}>
                           {resource.label}
@@ -206,12 +209,17 @@ export function DataEntry({
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
-                    {programs.map((program) => {
+                  <tbody className="vertical-group">
+                    {programs.map((program, index) => {
                       const entry = category.perProgram[program.id];
                       if (!entry) return null;
                       return (
                         <tr key={program.id}>
+                          {index === 0 ? (
+                            <th scope="rowgroup" rowSpan={programs.length} className="group-label">
+                              Vertical
+                            </th>
+                          ) : null}
                           <th scope="row">{program.name}</th>
                           <td>
                             <NumberInput
@@ -235,18 +243,51 @@ export function DataEntry({
                       );
                     })}
                   </tbody>
+                  {category.canIntegrate ? (
+                    <tbody className="integrated-group">
+                      <tr>
+                        <th scope="rowgroup" className="group-label integrated">
+                          Integrated
+                        </th>
+                        <th scope="row">
+                          Shared instance
+                          <small className="derived-range">
+                            tested {money(integratedCostRange(category.integratedCost).low)}–
+                            {money(integratedCostRange(category.integratedCost).high)}
+                          </small>
+                        </th>
+                        <td>
+                          <NumberInput
+                            ariaLabel={`Integrated cost for ${category.name}`}
+                            prefix="$"
+                            step={1000}
+                            value={category.integratedCost}
+                            onChange={(value) =>
+                              setScenario(updateCategory(scenario, category.id, { integratedCost: value }))
+                            }
+                          />
+                        </td>
+                        {RESOURCE_TYPES.map((resource) => (
+                          <td key={resource.id}>
+                            <NumberInput
+                              ariaLabel={`Integrated ${resource.label} for ${category.name}`}
+                              value={category.integratedResourceDraw[resource.id]}
+                              onChange={(value) => setScenario(updateIntegratedResource(scenario, category.id, resource.id, value))}
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    </tbody>
+                  ) : null}
                 </table>
               </div>
 
               {category.canIntegrate ? (
                 <div className="merged-estimates">
                   <p className="merged-lead">
-                    If merged into one shared instance (combined standalone today:{" "}
-                    <strong>{money(combinedStandalone)}{t.per}</strong>). Enter your
-                    best estimate of the integrated cost; Stage 2 automatically tests
-                    it {pct(INTEGRATED_COST_BUFFER)} either side. Transition cost is
-                    still a range — the point drives shortlisting, low/high bound the
-                    robustness sweep.
+                    Vertical cost today: <strong>{money(combinedStandalone)}{t.per}</strong>{" "}
+                    combined. The integrated row is one shared instance replacing them;
+                    Stage 2 tests its cost {pct(INTEGRATED_COST_BUFFER)} either side.
                   </p>
                   <label className={`gov-toggle${category.governmentFunded ? " on" : ""}`}>
                     <input
@@ -265,27 +306,6 @@ export function DataEntry({
                     </span>
                   </label>
                   <div className="range-row">
-                    <div className="range-field">
-                      <span className="range-field-label">Integrated cost {t.per}</span>
-                      <div className="range-inputs">
-                        <label className="mini-field">
-                          <span>Estimate</span>
-                          <NumberInput
-                            ariaLabel={`Integrated cost for ${category.name}`}
-                            prefix="$"
-                            step={1000}
-                            value={category.integratedCost}
-                            onChange={(value) =>
-                              setScenario(updateCategory(scenario, category.id, { integratedCost: value }))
-                            }
-                          />
-                        </label>
-                        <p className="derived-range">
-                          Tested from {money(integratedCostRange(category.integratedCost).low)} to{" "}
-                          {money(integratedCostRange(category.integratedCost).high)}
-                        </p>
-                      </div>
-                    </div>
                     <RangeField
                       label="Transition cost (one-time)"
                       category={category.id}
@@ -294,19 +314,6 @@ export function DataEntry({
                       scenario={scenario}
                       setScenario={setScenario}
                     />
-                  </div>
-                  <div className="merged-resources">
-                    <span className="merged-resources-label">Shared-instance resource draw</span>
-                    {RESOURCE_TYPES.map((resource) => (
-                      <label className="mini-field" key={resource.id}>
-                        <span>{resource.label}</span>
-                        <NumberInput
-                          ariaLabel={`Merged ${resource.label} for ${category.name}`}
-                          value={category.integratedResourceDraw[resource.id]}
-                          onChange={(value) => setScenario(updateIntegratedResource(scenario, category.id, resource.id, value))}
-                        />
-                      </label>
-                    ))}
                   </div>
                 </div>
               ) : (

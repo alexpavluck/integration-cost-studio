@@ -1820,12 +1820,48 @@ footer p {
   align-self: flex-start;
 }
 
-/* The derived ±10% band shown beside the single integrated-cost estimate. */
-.derived-range {
-  grid-column: span 2;
-  margin: 0;
-  align-self: end;
-  padding-bottom: 8px;
-  font-size: 12px;
+/* Vertical / Integrated row groups in each component's entry table. */
+.entry-table .group-col {
+  width: 1%;
+}
+
+.entry-table .group-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
   color: var(--muted);
+  vertical-align: top;
+  padding-top: 14px;
+}
+
+.entry-table .group-label.integrated {
+  color: var(--teal);
+}
+
+.entry-table .integrated-group tr {
+  background: rgba(9, 108, 103, 0.05);
+}
+
+.entry-table .integrated-group th,
+.entry-table .integrated-group td {
+  border-top: 2px solid var(--line);
+}
+
+/* The derived ±10% band under the shared instance's label. */
+.derived-range {
+  display: block;
+  margin-top: 2px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
