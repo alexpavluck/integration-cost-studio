@@ -1862,3 +1862,8 @@ footer p {
   color: var(--muted);
   text-align: center;
 }
+
+/* The selected-option box is mint itself, so a mint "Robust" pill vanished on it. */
+.recommendation .verdict-badge.pos {
+  background: #fff;
+}

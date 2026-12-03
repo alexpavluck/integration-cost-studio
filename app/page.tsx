@@ -155,7 +155,9 @@ export default function Home() {
             />
           </>
         ) : null}
-        {step === 2 ? <DecisionView stage2={stage2} scenario={scenario} /> : null}
+        {step === 2 ? (
+          <DecisionView stage2={stage2} scenario={scenario} selectedFinalistId={selectedFinalistId} />
+        ) : null}
       </section>
 
       <div className="step-nav">
