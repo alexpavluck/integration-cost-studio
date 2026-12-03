@@ -57,12 +57,6 @@ export type Category = {
    */
   canIntegrate: boolean;
   /**
-   * The user's current proposal. This does NOT constrain the optimizer — it is the
-   * plan the optimizer's recommendation is compared against, so the tool can say
-   * "you didn't mark this, but it's the best move for what you're optimizing."
-   */
-  plannedIntegration: boolean;
-  /**
    * When this category is merged, is the shared instance funded by the country /
    * health system rather than the program? If so, its integrated cost moves off
    * the program's books (a program "saving") and onto a country liability — the
@@ -206,7 +200,6 @@ export function createExampleScenario(): Scenario {
     id: string,
     name: string,
     canIntegrate: boolean,
-    plannedIntegration: boolean,
     perProgram: Record<ProgramId, ProgramEntry>,
     integratedCost: number,
     transitionCost: number,
@@ -216,7 +209,6 @@ export function createExampleScenario(): Scenario {
     id,
     name,
     canIntegrate,
-    plannedIntegration,
     perProgram,
     integratedCost,
     transitionCost,
@@ -232,7 +224,7 @@ export function createExampleScenario(): Scenario {
   const categories: Category[] = [
     // Central training: fewer people, but they travel to it.
     category(
-      "training", "Training", true, true,
+      "training", "Training", true,
       {
         mda: entry(150000, { staffHours: 40, vehicleDays: 2, fieldDays: 15 }),
         eye: entry(120000, { staffHours: 36, vehicleDays: 2, fieldDays: 13 }),
@@ -244,7 +236,7 @@ export function createExampleScenario(): Scenario {
     // Shared fleet: fewer vehicles, but more coordination and longer
     // deployments once routes are consolidated.
     category(
-      "transport", "Transportation", true, false,
+      "transport", "Transportation", true,
       {
         mda: entry(210000, { staffHours: 20, vehicleDays: 12, fieldDays: 30 }),
         eye: entry(180000, { staffHours: 18, vehicleDays: 10, fieldDays: 25 }),
@@ -258,7 +250,7 @@ export function createExampleScenario(): Scenario {
     // it looks good on every objective. This is the trap Stage 2 exists to
     // spring.
     category(
-      "distribution", "Distribution", true, false,
+      "distribution", "Distribution", true,
       {
         mda: entry(240000, { staffHours: 50, vehicleDays: 8, fieldDays: 45 }),
         eye: entry(200000, { staffHours: 44, vehicleDays: 7, fieldDays: 40 }),
@@ -269,7 +261,7 @@ export function createExampleScenario(): Scenario {
     ),
     // Joint supervision visits: fewer days, more people and trips.
     category(
-      "supervision", "Supervision", true, true,
+      "supervision", "Supervision", true,
       {
         mda: entry(160000, { staffHours: 30, vehicleDays: 6, fieldDays: 35 }),
         eye: entry(140000, { staffHours: 27, vehicleDays: 5, fieldDays: 31 }),
@@ -280,7 +272,7 @@ export function createExampleScenario(): Scenario {
     ),
     // Government funded when merged: leaves the program's books and capacity.
     category(
-      "data", "Data & M&E", true, false,
+      "data", "Data & M&E", true,
       {
         mda: entry(110000, { staffHours: 25, vehicleDays: 1, fieldDays: 10 }),
         eye: entry(95000, { staffHours: 22, vehicleDays: 1, fieldDays: 9 }),
@@ -292,7 +284,7 @@ export function createExampleScenario(): Scenario {
     ),
     // Drug-specific: policy forbids merging, whatever the numbers say.
     category(
-      "safety", "Drug safety monitoring", false, false,
+      "safety", "Drug safety monitoring", false,
       {
         mda: entry(90000, { staffHours: 15, vehicleDays: 2, fieldDays: 12 }),
         eye: entry(70000, { staffHours: 12, vehicleDays: 1, fieldDays: 10 }),
@@ -348,7 +340,6 @@ export function createBlankScenario(period: Period = DEFAULT_PERIOD): Scenario {
       id: "cat-1",
       name: "New category",
       canIntegrate: true,
-      plannedIntegration: false,
       governmentFunded: false,
       perProgram,
       integratedCost: 0,

@@ -53,14 +53,14 @@ test("buildShareUrl and readStateFromHash compose", () => {
   assert.equal(decoded?.scenario.categories.length, scenario.categories.length);
 });
 
-test("a v1 link decodes with policy and plan both taken from shareable", () => {
+test("a v1 link decodes with canIntegrate taken from shareable", () => {
   const scenario = createExampleScenario();
   const legacy = {
     v: 1,
     objective: "cost",
     scenario: {
       ...scenario,
-      categories: scenario.categories.map(({ canIntegrate, plannedIntegration, ...rest }) => ({
+      categories: scenario.categories.map(({ canIntegrate, ...rest }) => ({
         ...rest,
         shareable: canIntegrate,
       })),
@@ -71,20 +71,26 @@ test("a v1 link decodes with policy and plan both taken from shareable", () => {
 
   assert.ok(decoded, "a v1 payload must still decode");
   assert.equal(decoded!.v, 2);
+  assert.deepEqual(
+    decoded!.scenario.categories.map((c) => c.canIntegrate),
+    scenario.categories.map((c) => c.canIntegrate),
+  );
   for (const category of decoded!.scenario.categories) {
-    assert.equal(typeof category.canIntegrate, "boolean");
-    assert.equal(category.plannedIntegration, category.canIntegrate);
+    assert.ok(!("shareable" in category));
   }
 });
 
-test("a v2 link round-trips both flags independently", () => {
+test("a link that still carries the old In my plan tick loads without it", () => {
   const scenario = createExampleScenario();
-  scenario.categories[0].plannedIntegration = !scenario.categories[0].plannedIntegration;
-  const decoded = decodeState(encodeState({ v: 2, scenario, objective: "cost" }));
-  assert.deepEqual(
-    decoded!.scenario.categories.map((c) => [c.canIntegrate, c.plannedIntegration]),
-    scenario.categories.map((c) => [c.canIntegrate, c.plannedIntegration]),
-  );
+  const old = {
+    ...scenario,
+    categories: scenario.categories.map((c) => ({ ...c, plannedIntegration: true })),
+  };
+  const decoded = decodeState(encodeState({ v: 2, scenario: old as never, objective: "cost" }));
+  assert.ok(decoded);
+  for (const category of decoded!.scenario.categories) {
+    assert.ok(!("plannedIntegration" in category));
+  }
 });
 
 test("the round/year basis round-trips, and a link without one reads as per year", () => {

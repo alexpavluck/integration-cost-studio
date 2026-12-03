@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { comparePlanToBest, runStage1 } from "../lib/optimizer.ts";
+import { runStage1 } from "../lib/optimizer.ts";
 import {
   RESOURCE_TYPES,
   amortizationPeriods,
@@ -144,18 +144,15 @@ test("a status quo that breaches a ceiling is flagged, while merges that relieve
   }
 });
 
-test("a category the user did not plan to integrate can still win", () => {
+test("every category that can integrate is considered by the optimizer", () => {
   const scenario = createExampleScenario();
-  const unplanned = scenario.categories.find(
-    (c) => c.canIntegrate && !c.plannedIntegration,
-  );
-  assert.ok(unplanned, "fixture must have a category that can integrate but is unplanned");
-
-  const stage1 = runStage1(scenario, "cost");
-  const consideredEverywhere = stage1.ranked.some((bundle) =>
-    bundle.mergedCategoryIds.includes(unplanned!.id),
-  );
-  assert.ok(consideredEverywhere, "optimizer must consider unplanned categories");
+  const ranked = runStage1(scenario, "cost").ranked;
+  for (const category of scenario.categories.filter((c) => c.canIntegrate)) {
+    assert.ok(
+      ranked.some((bundle) => bundle.mergedCategoryIds.includes(category.id)),
+      `${category.name} should appear in some bundle`,
+    );
+  }
 });
 
 test("a category that cannot integrate never appears in any bundle", () => {
@@ -164,39 +161,6 @@ test("a category that cannot integrate never appears in any bundle", () => {
   for (const bundle of runStage1(scenario, "cost").ranked) {
     assert.ok(!bundle.mergedCategoryIds.includes(blocked.id));
   }
-});
-
-test("userPlan reflects plannedIntegration and is evaluated like any bundle", () => {
-  const scenario = createExampleScenario();
-  const expected = scenario.categories
-    .filter((c) => c.canIntegrate && c.plannedIntegration)
-    .map((c) => c.id)
-    .sort();
-
-  const { userPlan } = runStage1(scenario, "cost");
-  assert.deepEqual(userPlan.mergedCategoryIds, expected);
-  assert.equal(typeof userPlan.result.feasible, "boolean");
-  assert.equal(typeof userPlan.result.programAnnualizedCost, "number");
-});
-
-test("the comparison names what the optimizer would add and drop", () => {
-  const scenario = createExampleScenario();
-  const stage1 = runStage1(scenario, "staffHours");
-  const comparison = comparePlanToBest(scenario, stage1);
-
-  const planned = new Set(comparison.userPlan.mergedCategoryIds);
-  const best = new Set(comparison.best!.mergedCategoryIds);
-
-  for (const change of comparison.add) assert.ok(best.has(change.id) && !planned.has(change.id));
-  for (const change of comparison.drop) assert.ok(planned.has(change.id) && !best.has(change.id));
-  assert.ok(comparison.add.every((c) => c.name.length > 0));
-});
-
-test("a better optimum yields a negative objective delta", () => {
-  const scenario = createExampleScenario();
-  const stage1 = runStage1(scenario, "staffHours");
-  const comparison = comparePlanToBest(scenario, stage1);
-  assert.ok(comparison.objectiveDelta <= 0, "the optimum cannot be worse than the user's plan");
 });
 
 test("stage1 output records the objective it was ranked on", () => {
@@ -226,9 +190,8 @@ test("seeded costs are actual values, not thousands", () => {
   assert.ok(scenario.constraints.fundingCeiling >= 100000);
 });
 
-test("the demo has an unplanned category the optimizer wants, and an infeasible status quo", () => {
+test("the demo has an infeasible status quo", () => {
   const scenario = createExampleScenario();
-  assert.ok(scenario.categories.some((c) => c.canIntegrate && !c.plannedIntegration));
   const stage1 = runStage1(scenario, "cost");
   assert.equal(stage1.baseline.result.feasible, false, "status quo should breach a ceiling");
   assert.ok(stage1.infeasibleCount > 0, "some arrangements must be excluded by constraints");
@@ -278,14 +241,6 @@ test("the blank template keeps two default programs, clears every figure, and st
   const stage1 = runStage1(blank, "cost");
   assert.equal(stage1.baseline.result.feasible, true);
   assert.equal(stage1.infeasibleCount, 0);
-});
-
-test("a plan that ties the optimum gets no suggested changes", () => {
-  const blank = createBlankScenario();
-  const comparison = comparePlanToBest(blank, runStage1(blank, "cost"));
-  assert.equal(comparison.add.length, 0);
-  assert.equal(comparison.drop.length, 0);
-  assert.equal(comparison.objectiveDelta, 0);
 });
 
 test("by round, the five-year horizon and amortization count ten rounds", () => {

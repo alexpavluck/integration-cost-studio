@@ -14,7 +14,6 @@ const HASH_PREFIX = "#s=";
 type LegacyCategory = {
   shareable?: boolean;
   canIntegrate?: boolean;
-  plannedIntegration?: boolean;
   integratedCost?: unknown;
   transitionCost?: unknown;
 };
@@ -40,18 +39,21 @@ function migrateCostRanges<T extends LegacyCategory>(category: T): T {
 }
 
 /**
- * v1 stored a single `shareable` flag that meant both "may merge" and "plan to
- * merge". Mapping it to both preserves exactly what an old link used to show.
- * A genuine v1 link always carried `shareable`, so a missing value only shows
- * up on truncated or hand-edited input — default it to `false` (not
- * integrable) rather than `true`, since `canIntegrate` is a safety policy
+ * v1 stored a single `shareable` flag meaning "may merge"; it becomes
+ * `canIntegrate`. A genuine v1 link always carried `shareable`, so a missing
+ * value only shows up on truncated or hand-edited input — default it to `false`
+ * (not integrable) rather than `true`, since `canIntegrate` is a safety policy
  * flag and under-merging is the safe direction to fail in.
+ *
+ * Links made before the plan was removed also carry `plannedIntegration` (the
+ * old "In my plan" tick); nothing reads it now, so it is dropped.
  */
 function migrateCategory(category: LegacyCategory & Record<string, unknown>) {
-  if (typeof category.canIntegrate === "boolean") return category;
-  const legacy = category.shareable === true;
-  const { shareable: _dropped, ...rest } = category;
-  return { ...rest, canIntegrate: legacy, plannedIntegration: legacy };
+  const rest = { ...category };
+  delete rest.shareable;
+  delete rest.plannedIntegration;
+  if (typeof category.canIntegrate === "boolean") return rest;
+  return { ...rest, canIntegrate: category.shareable === true };
 }
 
 /** JSON → UTF-8 bytes → URL-safe base64 (no padding). */
