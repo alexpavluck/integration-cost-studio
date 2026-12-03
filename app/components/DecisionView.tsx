@@ -59,7 +59,7 @@ export function DecisionView({
             Positive in <strong>{pct(recommended.summary.sharePositive)}</strong> of
             tested cost scenarios. Even in the worst case it nets{" "}
             <strong>{signedMoney(recommended.summary.worstNetSavings)}</strong> over{" "}
-            {countOf(stage2.horizonYears, t)}, and at the central estimate{" "}
+            {countOf(stage2.horizonPeriods, t)}, and at the central estimate{" "}
             <strong>{signedMoney(recommended.summary.centerNetSavings)}</strong>.
             {robustId !== pointId
               ? " A cheaper-on-paper option exists but carries more downside risk."
@@ -121,7 +121,7 @@ export function DecisionView({
                 </div>
               ) : null}
               <div className="verdict-range">
-                Net over {countOf(stage2.horizonYears, t)}: {signedMoney(entry.summary.worstNetSavings)} to{" "}
+                Net over {countOf(stage2.horizonPeriods, t)}: {signedMoney(entry.summary.worstNetSavings)} to{" "}
                 {signedMoney(entry.summary.bestNetSavings)}
                 {entry.bundle.id === pointId ? " · cheapest on paper" : ""}
               </div>

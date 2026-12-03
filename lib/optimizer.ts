@@ -20,6 +20,7 @@ import {
 import {
   RESOURCE_TYPES,
   emptyDraw,
+  horizonPeriods,
   type ResourceDraw,
   type Scenario,
 } from "./model.ts";
@@ -127,7 +128,7 @@ function toBundle(
   const annualSavingsVsBaseline = baselineAnnual - result.annualCost;
   const programSavingsVsBaseline = baselineAnnual - result.programAnnualCost;
   const countryLiability = result.countryAnnualCost;
-  const horizon = scenario.constraints.horizonYears;
+  const horizon = horizonPeriods(scenario);
   const netSavingsOverHorizon =
     annualSavingsVsBaseline * horizon - result.transitionCost;
   const paybackYears = calculatePaybackYears(

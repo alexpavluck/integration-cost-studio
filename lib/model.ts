@@ -6,7 +6,7 @@
 // A category can either stay standalone (each program keeps its own instance) or
 // merge into a single shared instance across all programs.
 
-import { DEFAULT_PERIOD, type Period } from "./period.ts";
+import { DEFAULT_PERIOD, periodsPerYear, type Period } from "./period.ts";
 
 /**
  * Resource types are a fixed, known set so the data-entry UI can show one column
@@ -101,11 +101,24 @@ export type Constraints = {
    * integration to fit within the reduced envelope. Zero means no limit set.
    */
   fundingCeiling: number;
-  /** One-time transition cost is spread over these years in the annualized objective (spec §4). */
+  /**
+   * One-time transition cost is spread over these years in the annualized
+   * objective (spec §4). In periods: see amortizationPeriods.
+   */
   amortizationYears: number;
-  /** Planning horizon for net-savings and payback figures. */
+  /** Planning horizon for net-savings and payback figures, in years. In periods: see horizonPeriods. */
   horizonYears: number;
 };
+
+/** The planning horizon counted in the scenario's periods (e.g. 5 years → 10 rounds). */
+export function horizonPeriods(scenario: Scenario): number {
+  return scenario.constraints.horizonYears * periodsPerYear(scenario.period);
+}
+
+/** The amortization span counted in the scenario's periods. */
+export function amortizationPeriods(scenario: Scenario): number {
+  return scenario.constraints.amortizationYears * periodsPerYear(scenario.period);
+}
 
 export type Scenario = {
   /**

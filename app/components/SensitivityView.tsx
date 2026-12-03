@@ -66,7 +66,7 @@ export function SensitivityView({
         <p className="screen-lead">
           Every cost below is an estimate, so each cell re-solves this option with
           its costs shifted along the low-to-high range you entered. Green cells
-          still save money over {countOf(stage2.horizonYears, t)}; red cells lose it. An
+          still save money over {countOf(stage2.horizonPeriods, t)}; red cells lose it. An
           option that stays green everywhere is a safe bet; one that is green only
           near the middle depends on your estimates being right.
         </p>
@@ -179,10 +179,10 @@ export function SensitivityView({
                     <dd>{signedMoney(stage2.baselineAnnualCost - activeCell.annualCost)}{t.per}</dd>
                   </div>
                   <div>
-                    <dt>Over {countOf(stage2.horizonYears, t)}</dt>
+                    <dt>Over {countOf(stage2.horizonPeriods, t)}</dt>
                     <dd>
                       {signedMoney(
-                        (stage2.baselineAnnualCost - activeCell.annualCost) * stage2.horizonYears,
+                        (stage2.baselineAnnualCost - activeCell.annualCost) * stage2.horizonPeriods,
                       )}
                     </dd>
                   </div>
@@ -191,7 +191,7 @@ export function SensitivityView({
                     <dd>{signedMoney(-activeCell.transitionCost)}</dd>
                   </div>
                   <div className="inspector-total">
-                    <dt>Net over {countOf(stage2.horizonYears, t)}</dt>
+                    <dt>Net over {countOf(stage2.horizonPeriods, t)}</dt>
                     <dd className={activeCell.netSavings >= 0 ? "pos" : "neg"}>
                       {signedMoney(activeCell.netSavings)}
                     </dd>

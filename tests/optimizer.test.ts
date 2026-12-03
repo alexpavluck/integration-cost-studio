@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { comparePlanToBest, runStage1 } from "../lib/optimizer.ts";
-import { RESOURCE_TYPES, createBlankScenario, createExampleScenario } from "../lib/model.ts";
+import {
+  RESOURCE_TYPES,
+  amortizationPeriods,
+  createBlankScenario,
+  createExampleScenario,
+  horizonPeriods,
+} from "../lib/model.ts";
 import { evaluateSelection } from "../lib/cost-engine.ts";
 
 test("returns an all-separate baseline and feasible merge finalists ranked by annualized cost", () => {
@@ -280,4 +286,18 @@ test("a plan that ties the optimum gets no suggested changes", () => {
   assert.equal(comparison.add.length, 0);
   assert.equal(comparison.drop.length, 0);
   assert.equal(comparison.objectiveDelta, 0);
+});
+
+test("by round, the five-year horizon and amortization count ten rounds", () => {
+  const byYear = createExampleScenario();
+  const byRound = { ...byYear, period: "round" as const };
+  assert.equal(horizonPeriods(byYear), 5);
+  assert.equal(horizonPeriods(byRound), 10);
+  assert.equal(amortizationPeriods(byRound), 10);
+
+  const best = runStage1(byRound, "cost").finalists[0];
+  assert.equal(
+    best.netSavingsOverHorizon,
+    best.annualSavingsVsBaseline * 10 - best.result.transitionCost,
+  );
 });

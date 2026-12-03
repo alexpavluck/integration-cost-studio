@@ -28,13 +28,16 @@ function periodLabel(periods: number, terms: PeriodTerms): string {
 export function PaybackChart({
   bundle,
   baselineAnnualCost,
-  horizonYears,
+  horizonPeriods,
+  maxPeriods,
   terms: t,
 }: {
   bundle: Bundle;
   baselineAnnualCost: number;
-  /** Horizon in periods (rounds or years, per the scenario's basis). */
-  horizonYears: number;
+  /** Horizon in periods: years, or rounds at two a year (5 years = 10 rounds). */
+  horizonPeriods: number;
+  /** Furthest the x axis may extend to show a late payback. */
+  maxPeriods: number;
   terms: PeriodTerms;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
@@ -46,9 +49,10 @@ export function PaybackChart({
         baselineAnnualCost,
         bundle.result.annualCost,
         bundle.result.transitionCost,
-        horizonYears,
+        horizonPeriods,
+        maxPeriods,
       ),
-    [baselineAnnualCost, bundle, horizonYears],
+    [baselineAnnualCost, bundle, horizonPeriods, maxPeriods],
   );
 
   const yMax = niceCeil(series.maxValue);

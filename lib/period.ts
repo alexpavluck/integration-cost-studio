@@ -1,8 +1,8 @@
 // The time basis the whole scenario is entered and read in. Integration can be
-// planned per campaign round (e.g. one MDA round) or per calendar year. The
-// arithmetic is identical either way — every cost, resource draw and ceiling is
-// "per period", and amortization, horizon and payback count periods — so the
-// basis only changes the words the UI uses, never the numbers.
+// planned per campaign round (e.g. one MDA round) or per calendar year. Every
+// cost, resource draw and ceiling is entered "per period". Horizon and
+// amortization are set in years and converted to periods (two rounds a year),
+// so payback and net savings count whole periods of the chosen basis.
 
 export const PERIODS = [
   { id: "round", label: "By round" },
@@ -12,6 +12,16 @@ export const PERIODS = [
 export type Period = (typeof PERIODS)[number]["id"];
 
 export const DEFAULT_PERIOD: Period = "year";
+
+/**
+ * How many periods make up one year. Rounds are assumed twice-yearly, so the
+ * five-year horizon is ten rounds and a payback is counted in whole rounds.
+ */
+export const PERIODS_PER_YEAR: Record<Period, number> = { round: 2, year: 1 };
+
+export function periodsPerYear(period: Period | undefined): number {
+  return PERIODS_PER_YEAR[period ?? DEFAULT_PERIOD] ?? 1;
+}
 
 export type PeriodTerms = {
   /** "round" / "year" */

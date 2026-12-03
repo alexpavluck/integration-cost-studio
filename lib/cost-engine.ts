@@ -8,6 +8,7 @@
 import {
   RESOURCE_TYPES,
   addDraw,
+  amortizationPeriods,
   emptyDraw,
   type Category,
   type MergeSelection,
@@ -126,10 +127,11 @@ export function evaluateSelection(
   }
 
   const annualCost = programAnnualCost + countryAnnualCost;
+  const amortization = amortizationPeriods(scenario);
   const amortize = (annual: number) =>
     annual +
-    (constraints.amortizationYears > 0
-      ? transitionCost / constraints.amortizationYears
+    (amortization > 0
+      ? transitionCost / amortization
       : transitionCost);
   const annualizedCost = amortize(annualCost);
   const programAnnualizedCost = amortize(programAnnualCost);

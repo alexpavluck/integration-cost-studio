@@ -7,8 +7,8 @@ import {
   type Objective,
   type Stage1Output,
 } from "../../lib/optimizer.ts";
-import { RESOURCE_TYPES, type Scenario } from "../../lib/model.ts";
-import { periodTerms, type PeriodTerms } from "../../lib/period.ts";
+import { RESOURCE_TYPES, horizonPeriods, type Scenario } from "../../lib/model.ts";
+import { periodTerms, periodsPerYear, type PeriodTerms } from "../../lib/period.ts";
 import { PaybackChart } from "./PaybackChart.tsx";
 
 export function Stage1Results({
@@ -92,7 +92,8 @@ export function Stage1Results({
         <PaybackChart
           bundle={selectedBundle}
           baselineAnnualCost={stage1.baseline.result.annualCost}
-          horizonYears={scenario.constraints.horizonYears}
+          horizonPeriods={horizonPeriods(scenario)}
+          maxPeriods={15 * periodsPerYear(scenario.period)}
           terms={t}
         />
       ) : null}
