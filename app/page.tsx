@@ -138,9 +138,7 @@ export default function Home() {
                 scenario={scenario}
                 setScenario={setScenario}
                 baselineUsage={baselineUsage}
-                leanestUsage={stage1.leanest.programResourceUsage}
                 statusQuoCost={stage1.baseline.result.annualizedCost}
-                leanestCost={stage1.leanest.programAnnualizedCost}
               />
             }
           />

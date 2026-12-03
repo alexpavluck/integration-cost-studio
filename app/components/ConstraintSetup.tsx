@@ -10,20 +10,14 @@ export function ConstraintSetup({
   scenario,
   setScenario,
   baselineUsage,
-  leanestUsage,
   statusQuoCost,
-  leanestCost,
 }: {
   scenario: Scenario;
   setScenario: (next: Scenario) => void;
-  /** Resource draw of the all-standalone status quo. */
+  /** Total people / vehicles / days of every component entered, run separately. */
   baselineUsage: ResourceDraw;
-  /** The lowest draw any arrangement reaches — not necessarily the all-merged one. */
-  leanestUsage: ResourceDraw;
-  /** Annualized cost of the status quo (its default funding envelope). */
+  /** Total cost of every component entered, run separately. */
   statusQuoCost: number;
-  /** The lowest annualized cost any arrangement reaches. */
-  leanestCost: number;
 }) {
   const { constraints } = scenario;
   const t = periodTerms(scenario.period);
@@ -55,22 +49,21 @@ export function ConstraintSetup({
             <div
               className="usage-bar"
               role="img"
-              aria-label={`Status quo uses ${pct(fundingUtil)} of available funding`}
+              aria-label={`Your components total ${pct(fundingUtil)} of available funding`}
             >
               <div className={`usage-fill${fundingOver ? " over" : ""}`} style={{ width: `${Math.min(100, fundingUtil * 100)}%` }} />
             </div>
             <div className={`usage-note${fundingOver ? " over" : ""}`}>
               {funding > 0
-                ? `Status quo ${money(statusQuoCost)} (${pct(fundingUtil)}) · leanest ${money(leanestCost)}`
-                : `No limit set · status quo ${money(statusQuoCost)} · leanest ${money(leanestCost)}`}
-              {fundingOver ? " · over budget" : ""}
+                ? `Components total ${money(statusQuoCost)} · ${pct(fundingUtil)} of limit`
+                : `No limit set · components total ${money(statusQuoCost)}`}
+              {fundingOver ? " · over limit" : ""}
             </div>
           </div>
 
           {RESOURCE_TYPES.map((resource) => {
             const ceiling = constraints.resourceCeilings[resource.id];
             const used = baselineUsage[resource.id];
-            const leanest = leanestUsage[resource.id];
             const utilization = ceiling > 0 ? used / ceiling : 0;
             const over = ceiling > 0 && used > ceiling;
             return (
@@ -85,24 +78,24 @@ export function ConstraintSetup({
                   value={ceiling}
                   onChange={(value) => setScenario(updateCeiling(scenario, resource.id, value))}
                 />
-                <div className="usage-bar" role="img" aria-label={`Status quo uses ${pct(utilization)} of ${resource.ceilingLabel}`}>
+                <div className="usage-bar" role="img" aria-label={`Your components total ${pct(utilization)} of ${resource.ceilingLabel}`}>
                   <div className={`usage-fill${over ? " over" : ""}`} style={{ width: `${Math.min(100, utilization * 100)}%` }} />
                 </div>
                 <div className={`usage-note${over ? " over" : ""}`}>
                   {ceiling > 0
-                    ? `Status quo ${Math.round(used).toLocaleString()} (${pct(utilization)}) · leanest ${Math.round(leanest).toLocaleString()}`
-                    : `No limit set · status quo ${Math.round(used).toLocaleString()} · leanest ${Math.round(leanest).toLocaleString()}`}
-                  {over ? " · over ceiling" : ""}
+                    ? `Components total ${Math.round(used).toLocaleString()} · ${pct(utilization)} of limit`
+                    : `No limit set · components total ${Math.round(used).toLocaleString()}`}
+                  {over ? " · over limit" : ""}
                 </div>
               </div>
             );
           })}
         </div>
         <p className="ceiling-foot">
-          Funding defaults to the current total program cost. Lower it to model a
-          budget cut — the status quo then breaks the ceiling and only
-          integration options that fit the reduced envelope survive. A limit of 0
-          means no limit is set.
+          Each bar compares a limit with the total of the components below, run
+          separately as they are today. Funding defaults to that total; lower it
+          to model a budget cut, and only integration options that fit the
+          reduced envelope survive. A limit of 0 means no limit is set.
         </p>
     </section>
   );
