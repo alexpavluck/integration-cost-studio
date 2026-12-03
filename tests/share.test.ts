@@ -96,3 +96,19 @@ test("the round/year basis round-trips, and a link without one reads as per year
   const old = decodeState(encodeState({ v: 2, objective: "cost", scenario: legacy }));
   assert.equal(old?.scenario.period, "year");
 });
+
+test("a pre-v2 link's integrated cost range keeps its point estimate", () => {
+  const scenario = createExampleScenario();
+  const legacy = {
+    ...scenario,
+    categories: scenario.categories.map((c) => ({
+      ...c,
+      integratedCost: { low: c.integratedCost - 1, point: c.integratedCost, high: c.integratedCost + 1 },
+    })),
+  };
+  const decoded = decodeState(encodeState({ v: 2, objective: "cost", scenario: legacy as never }));
+  assert.deepEqual(
+    decoded?.scenario.categories.map((c) => c.integratedCost),
+    scenario.categories.map((c) => c.integratedCost),
+  );
+});

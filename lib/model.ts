@@ -71,8 +71,11 @@ export type Category = {
   governmentFunded: boolean;
   /** Per-program standalone entries, keyed by program id. */
   perProgram: Record<ProgramId, ProgramEntry>;
-  /** Annual cost of a single shared instance once merged. */
-  integratedCost: CostRange;
+  /**
+   * Cost per period of a single shared instance once merged — a single best
+   * estimate. Stage 2 tests it ±INTEGRATED_COST_BUFFER (see integratedCostRange).
+   */
+  integratedCost: number;
   /** One-time cost to stand up the merge. */
   transitionCost: CostRange;
   /** Resources the single shared instance consumes per year. */
@@ -136,6 +139,21 @@ export function emptyDraw(): ResourceDraw {
 }
 
 /**
+ * How far either side of the entered integrated cost Stage 2 tests. Users enter
+ * one figure; the low/high bounds are derived so every component carries the
+ * same ±10% uncertainty band.
+ */
+export const INTEGRATED_COST_BUFFER = 0.1;
+
+export function integratedCostRange(point: number): CostRange {
+  return {
+    low: point * (1 - INTEGRATED_COST_BUFFER),
+    point,
+    high: point * (1 + INTEGRATED_COST_BUFFER),
+  };
+}
+
+/**
  * Interpolate a cost range at a fraction in [-1, 1]: 0 → point, +1 → high,
  * −1 → low, with linear interpolation in between. This is how the Stage 2 grid
  * turns a robustness axis into an actual cost, so a wider entered range moves
@@ -157,9 +175,10 @@ export function interpRange(range: CostRange, fraction: number): number {
  * central training needs fewer people but more travel, a shared fleet needs
  * fewer vehicles but more coordination and longer deployments, joint supervision
  * needs fewer days but more people and trips. That is what makes the four objectives
- * land on four different bundles instead of agreeing. Distribution keeps a
- * deliberately wide cost range — attractive on every objective, fragile under
- * the downside — so Stage 2 still has a favourite worth warning about.
+ * land on four different bundles instead of agreeing. Distribution saves
+ * the least and has the widest transition range — attractive on every
+ * objective, fragile under the downside — so Stage 2 still has a favourite
+ * worth warning about.
  */
 export function createExampleScenario(): Scenario {
   const programs: Program[] = [
@@ -173,7 +192,7 @@ export function createExampleScenario(): Scenario {
     canIntegrate: boolean,
     plannedIntegration: boolean,
     perProgram: Record<ProgramId, ProgramEntry>,
-    integratedCost: CostRange,
+    integratedCost: number,
     transitionCost: CostRange,
     integratedResourceDraw: ResourceDraw,
     governmentFunded = false,
@@ -202,7 +221,7 @@ export function createExampleScenario(): Scenario {
         mda: entry(150000, { staffHours: 40, vehicleDays: 2, fieldDays: 15 }),
         eye: entry(120000, { staffHours: 36, vehicleDays: 2, fieldDays: 13 }),
       },
-      { low: 200000, point: 210000, high: 225000 },
+      210000,
       { low: 110000, point: 120000, high: 135000 },
       { staffHours: 52, vehicleDays: 4, fieldDays: 30 },
     ),
@@ -214,12 +233,13 @@ export function createExampleScenario(): Scenario {
         mda: entry(210000, { staffHours: 20, vehicleDays: 12, fieldDays: 30 }),
         eye: entry(180000, { staffHours: 18, vehicleDays: 10, fieldDays: 25 }),
       },
-      { low: 310000, point: 330000, high: 360000 },
+      330000,
       { low: 80000, point: 90000, high: 105000 },
       { staffHours: 47, vehicleDays: 14, fieldDays: 62 },
     ),
-    // Deliberately fragile: barely beats standalone at the point estimate and
-    // costs far more at the high end, yet looks good on every objective. This is
+    // Deliberately fragile: barely beats standalone at the estimate (420k vs
+    // 440k, so +10% already loses money) and its transition range is wide, yet
+    // it looks good on every objective. This is
     // the trap Stage 2 exists to spring.
     category(
       "distribution", "Distribution", true, false,
@@ -227,7 +247,7 @@ export function createExampleScenario(): Scenario {
         mda: entry(240000, { staffHours: 50, vehicleDays: 8, fieldDays: 45 }),
         eye: entry(200000, { staffHours: 44, vehicleDays: 7, fieldDays: 40 }),
       },
-      { low: 370000, point: 420000, high: 560000 },
+      420000,
       { low: 150000, point: 190000, high: 260000 },
       { staffHours: 90, vehicleDays: 14, fieldDays: 60 },
     ),
@@ -238,7 +258,7 @@ export function createExampleScenario(): Scenario {
         mda: entry(160000, { staffHours: 30, vehicleDays: 6, fieldDays: 35 }),
         eye: entry(140000, { staffHours: 27, vehicleDays: 5, fieldDays: 31 }),
       },
-      { low: 270000, point: 290000, high: 320000 },
+      290000,
       { low: 90000, point: 100000, high: 115000 },
       { staffHours: 70, vehicleDays: 12, fieldDays: 40 },
     ),
@@ -249,7 +269,7 @@ export function createExampleScenario(): Scenario {
         mda: entry(110000, { staffHours: 25, vehicleDays: 1, fieldDays: 10 }),
         eye: entry(95000, { staffHours: 22, vehicleDays: 1, fieldDays: 9 }),
       },
-      { low: 140000, point: 150000, high: 170000 },
+      150000,
       { low: 70000, point: 80000, high: 95000 },
       { staffHours: 30, vehicleDays: 1, fieldDays: 12 },
       true,
@@ -261,7 +281,7 @@ export function createExampleScenario(): Scenario {
         mda: entry(90000, { staffHours: 15, vehicleDays: 2, fieldDays: 12 }),
         eye: entry(70000, { staffHours: 12, vehicleDays: 1, fieldDays: 10 }),
       },
-      { low: 0, point: 0, high: 0 },
+      0,
       { low: 0, point: 0, high: 0 },
       { staffHours: 0, vehicleDays: 0, fieldDays: 0 },
     ),

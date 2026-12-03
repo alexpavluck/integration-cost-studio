@@ -11,7 +11,24 @@ export type SharedState = { v: 2; scenario: Scenario; objective: Objective };
 
 const HASH_PREFIX = "#s=";
 
-type LegacyCategory = { shareable?: boolean; canIntegrate?: boolean; plannedIntegration?: boolean };
+type LegacyCategory = {
+  shareable?: boolean;
+  canIntegrate?: boolean;
+  plannedIntegration?: boolean;
+  integratedCost?: unknown;
+};
+
+/**
+ * Before v2 the integrated cost was a low/point/high range; it is now a single
+ * estimate with a derived ±10% band, so an old link keeps its point.
+ */
+function migrateIntegratedCost<T extends LegacyCategory>(category: T): T {
+  const cost = category.integratedCost as { point?: unknown } | undefined;
+  if (cost && typeof cost === "object" && typeof cost.point === "number") {
+    return { ...category, integratedCost: cost.point };
+  }
+  return category;
+}
 
 /**
  * v1 stored a single `shareable` flag that meant both "may merge" and "plan to
@@ -57,7 +74,7 @@ export function decodeState(encoded: string): SharedState | null {
         period: PERIODS.some((p) => p.id === parsed.scenario.period)
           ? parsed.scenario.period
           : "year",
-        categories: parsed.scenario.categories.map(migrateCategory),
+        categories: parsed.scenario.categories.map((c) => migrateIntegratedCost(migrateCategory(c))),
       },
     } as SharedState;
   } catch {

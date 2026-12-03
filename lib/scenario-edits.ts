@@ -15,7 +15,7 @@ import {
 } from "./model.ts";
 import type { Period } from "./period.ts";
 
-type RangeKey = "integratedCost" | "transitionCost";
+type RangeKey = "transitionCost";
 
 function zeroDraw(): ResourceDraw {
   return { staffHours: 0, vehicleDays: 0, fieldDays: 0 };
@@ -175,7 +175,7 @@ export function addCategory(scenario: Scenario): Scenario {
     plannedIntegration: false,
     governmentFunded: false,
     perProgram,
-    integratedCost: { low: 140, point: 150, high: 170 },
+    integratedCost: 150,
     transitionCost: { low: 40, point: 50, high: 65 },
     integratedResourceDraw: zeroDraw(),
   };

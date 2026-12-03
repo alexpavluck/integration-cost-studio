@@ -65,7 +65,7 @@ export function AttributeMap({
     1,
     ...categories.flatMap((c) => [
       ...programs.map((p) => c.perProgram[p.id]?.standaloneCost ?? 0),
-      c.canIntegrate ? c.integratedCost.point : 0,
+      c.canIntegrate ? c.integratedCost : 0,
     ]),
   );
 
@@ -143,7 +143,7 @@ export function AttributeMap({
                 <Box
                   key={c.id}
                   n={numberOf.get(c.id)!}
-                  cost={c.integratedCost.point}
+                  cost={c.integratedCost}
                   color={MERGED_COLOR}
                   maxCost={maxCost}
                   merged
@@ -164,7 +164,7 @@ export function AttributeMap({
                 <Box
                   key={c.id}
                   n={numberOf.get(c.id)!}
-                  cost={c.integratedCost.point}
+                  cost={c.integratedCost}
                   color={COUNTRY_COLOR}
                   maxCost={maxCost}
                   merged

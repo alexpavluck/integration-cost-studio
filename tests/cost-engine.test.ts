@@ -39,7 +39,7 @@ function makeScenario(overrides?: {
       p1: entry(100, draw(10, 1, 1)),
       p2: entry(80, draw(8, 1, 1)),
     },
-    integratedCost: { low: 130, point: 150, high: 180 },
+    integratedCost: 150,
     transitionCost: { low: 50, point: 60, high: 75 },
     integratedResourceDraw: draw(14, 1, 1),
   };
@@ -53,7 +53,7 @@ function makeScenario(overrides?: {
       p1: entry(40, draw(5, 0, 1)),
       p2: entry(30, draw(4, 0, 1)),
     },
-    integratedCost: { low: 0, point: 0, high: 0 },
+    integratedCost: 0,
     transitionCost: { low: 0, point: 0, high: 0 },
     integratedResourceDraw: draw(0, 0, 0),
   };
@@ -155,7 +155,7 @@ test("a government-funded merged category leaves the program's budget and capaci
   const standalone = evaluateSelection(scenario, new Set());
 
   // Its shared instance costs the program nothing and draws none of its resources.
-  assert.equal(merged.countryAnnualCost, gov.integratedCost.point);
+  assert.equal(merged.countryAnnualCost, gov.integratedCost);
   assert.ok(merged.programAnnualCost < standalone.programAnnualCost);
   assert.ok(
     merged.programResourceUsage.staffHours < standalone.programResourceUsage.staffHours,

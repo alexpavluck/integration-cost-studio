@@ -1819,3 +1819,13 @@ footer p {
 .period-toggle {
   align-self: flex-start;
 }
+
+/* The derived ±10% band shown beside the single integrated-cost estimate. */
+.derived-range {
+  grid-column: span 2;
+  margin: 0;
+  align-self: end;
+  padding-bottom: 8px;
+  font-size: 12px;
+  color: var(--muted);
+}

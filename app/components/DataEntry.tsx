@@ -1,9 +1,14 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { RESOURCE_TYPES, type Scenario } from "../../lib/model.ts";
+import {
+  INTEGRATED_COST_BUFFER,
+  RESOURCE_TYPES,
+  integratedCostRange,
+  type Scenario,
+} from "../../lib/model.ts";
 import type { PlanComparison } from "../../lib/optimizer.ts";
-import { money } from "../../lib/format.ts";
+import { money, pct } from "../../lib/format.ts";
 import { PERIODS, periodTerms } from "../../lib/period.ts";
 import {
   addCategory,
@@ -237,9 +242,11 @@ export function DataEntry({
                 <div className="merged-estimates">
                   <p className="merged-lead">
                     If merged into one shared instance (combined standalone today:{" "}
-                    <strong>{money(combinedStandalone)}{t.per}</strong>). Enter these
-                    as ranges — the point estimate drives shortlisting, the
-                    low/high bound the robustness sweep.
+                    <strong>{money(combinedStandalone)}{t.per}</strong>). Enter your
+                    best estimate of the integrated cost; Stage 2 automatically tests
+                    it {pct(INTEGRATED_COST_BUFFER)} either side. Transition cost is
+                    still a range — the point drives shortlisting, low/high bound the
+                    robustness sweep.
                   </p>
                   <label className={`gov-toggle${category.governmentFunded ? " on" : ""}`}>
                     <input
@@ -258,14 +265,27 @@ export function DataEntry({
                     </span>
                   </label>
                   <div className="range-row">
-                    <RangeField
-                      label={`Integrated cost $${t.per}`}
-                      category={category.id}
-                      rangeKey="integratedCost"
-                      values={category.integratedCost}
-                      scenario={scenario}
-                      setScenario={setScenario}
-                    />
+                    <div className="range-field">
+                      <span className="range-field-label">Integrated cost {t.per}</span>
+                      <div className="range-inputs">
+                        <label className="mini-field">
+                          <span>Estimate</span>
+                          <NumberInput
+                            ariaLabel={`Integrated cost for ${category.name}`}
+                            prefix="$"
+                            step={1000}
+                            value={category.integratedCost}
+                            onChange={(value) =>
+                              setScenario(updateCategory(scenario, category.id, { integratedCost: value }))
+                            }
+                          />
+                        </label>
+                        <p className="derived-range">
+                          Tested from {money(integratedCostRange(category.integratedCost).low)} to{" "}
+                          {money(integratedCostRange(category.integratedCost).high)}
+                        </p>
+                      </div>
+                    </div>
                     <RangeField
                       label="Transition cost (one-time)"
                       category={category.id}
@@ -313,7 +333,7 @@ function RangeField({
 }: {
   label: string;
   category: string;
-  rangeKey: "integratedCost" | "transitionCost";
+  rangeKey: "transitionCost";
   values: { low: number; point: number; high: number };
   scenario: Scenario;
   setScenario: (next: Scenario) => void;
