@@ -2,9 +2,9 @@
 
 import type { ReactNode } from "react";
 import {
-  INTEGRATED_COST_BUFFER,
+  COST_BUFFER,
   RESOURCE_TYPES,
-  integratedCostRange,
+  costRange,
   type Scenario,
 } from "../../lib/model.ts";
 import type { PlanComparison } from "../../lib/optimizer.ts";
@@ -21,7 +21,6 @@ import {
   updateIntegratedResource,
   updatePeriod,
   updateProgram,
-  updateRange,
 } from "../../lib/scenario-edits.ts";
 import { NumberInput, TextInput } from "./ui.tsx";
 
@@ -252,8 +251,8 @@ export function DataEntry({
                         <th scope="row">
                           Shared instance
                           <small className="derived-range">
-                            tested {money(integratedCostRange(category.integratedCost).low)}–
-                            {money(integratedCostRange(category.integratedCost).high)}
+                            tested {money(costRange(category.integratedCost).low)}–
+                            {money(costRange(category.integratedCost).high)}
                           </small>
                         </th>
                         <td>
@@ -286,8 +285,9 @@ export function DataEntry({
                 <div className="merged-estimates">
                   <p className="merged-lead">
                     Vertical cost today: <strong>{money(combinedStandalone)}{t.per}</strong>{" "}
-                    combined. The integrated row is one shared instance replacing them;
-                    Stage 2 tests its cost {pct(INTEGRATED_COST_BUFFER)} either side.
+                    combined. The integrated row is one shared instance replacing them.
+                    Stage 2 tests the integrated and transition costs{" "}
+                    {pct(COST_BUFFER)} either side.
                   </p>
                   <label className={`gov-toggle${category.governmentFunded ? " on" : ""}`}>
                     <input
@@ -305,16 +305,22 @@ export function DataEntry({
                       </small>
                     </span>
                   </label>
-                  <div className="range-row">
-                    <RangeField
-                      label="Transition cost (one-time)"
-                      category={category.id}
-                      rangeKey="transitionCost"
-                      values={category.transitionCost}
-                      scenario={scenario}
-                      setScenario={setScenario}
+                  <label className="transition-field">
+                    <span className="range-field-label">Transition cost (one-time)</span>
+                    <NumberInput
+                      ariaLabel={`Transition cost for ${category.name}`}
+                      prefix="$"
+                      step={1000}
+                      value={category.transitionCost}
+                      onChange={(value) =>
+                        setScenario(updateCategory(scenario, category.id, { transitionCost: value }))
+                      }
                     />
-                  </div>
+                    <small className="derived-range">
+                      tested {money(costRange(category.transitionCost).low)}–
+                      {money(costRange(category.transitionCost).high)}
+                    </small>
+                  </label>
                 </div>
               ) : (
                 <p className="nonneg-note">
@@ -325,42 +331,6 @@ export function DataEntry({
             </section>
           );
         })}
-      </div>
-    </div>
-  );
-}
-
-function RangeField({
-  label,
-  category,
-  rangeKey,
-  values,
-  scenario,
-  setScenario,
-}: {
-  label: string;
-  category: string;
-  rangeKey: "transitionCost";
-  values: { low: number; point: number; high: number };
-  scenario: Scenario;
-  setScenario: (next: Scenario) => void;
-}) {
-  return (
-    <div className={`range-field${rangeKey === "transitionCost" ? " boxed" : ""}`}>
-      <span className="range-field-label">{label}</span>
-      <div className="range-inputs">
-        {(["low", "point", "high"] as const).map((field) => (
-          <label className="mini-field" key={field}>
-            <span>{field === "point" ? "Point" : field === "low" ? "Low" : "High"}</span>
-            <NumberInput
-              ariaLabel={`${label} ${field}`}
-              prefix="$"
-              step={5}
-              value={values[field]}
-              onChange={(value) => setScenario(updateRange(scenario, category, rangeKey, field, value))}
-            />
-          </label>
-        ))}
       </div>
     </div>
   );

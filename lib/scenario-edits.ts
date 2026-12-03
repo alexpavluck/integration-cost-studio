@@ -6,7 +6,6 @@ import {
   RESOURCE_TYPES,
   type Category,
   type Constraints,
-  type CostRange,
   type Program,
   type ProgramEntry,
   type ResourceDraw,
@@ -14,8 +13,6 @@ import {
   type Scenario,
 } from "./model.ts";
 import type { Period } from "./period.ts";
-
-type RangeKey = "transitionCost";
 
 function zeroDraw(): ResourceDraw {
   return { staffHours: 0, vehicleDays: 0, fieldDays: 0 };
@@ -81,19 +78,6 @@ export function updateCategory(
   return mapCategory(scenario, categoryId, (category) => ({
     ...category,
     ...patch,
-  }));
-}
-
-export function updateRange(
-  scenario: Scenario,
-  categoryId: string,
-  range: RangeKey,
-  field: keyof CostRange,
-  value: number,
-): Scenario {
-  return mapCategory(scenario, categoryId, (category) => ({
-    ...category,
-    [range]: { ...category[range], [field]: value },
   }));
 }
 
@@ -176,7 +160,7 @@ export function addCategory(scenario: Scenario): Scenario {
     governmentFunded: false,
     perProgram,
     integratedCost: 150,
-    transitionCost: { low: 40, point: 50, high: 65 },
+    transitionCost: 50,
     integratedResourceDraw: zeroDraw(),
   };
   return { ...scenario, categories: [...scenario.categories, category] };

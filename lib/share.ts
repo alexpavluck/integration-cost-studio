@@ -16,18 +16,27 @@ type LegacyCategory = {
   canIntegrate?: boolean;
   plannedIntegration?: boolean;
   integratedCost?: unknown;
+  transitionCost?: unknown;
 };
 
 /**
- * Before v2 the integrated cost was a low/point/high range; it is now a single
- * estimate with a derived ±10% band, so an old link keeps its point.
+ * Before v2 the integrated and transition costs were low/point/high ranges;
+ * each is now a single estimate with a derived ±10% band, so an old link keeps
+ * its points.
  */
-function migrateIntegratedCost<T extends LegacyCategory>(category: T): T {
-  const cost = category.integratedCost as { point?: unknown } | undefined;
-  if (cost && typeof cost === "object" && typeof cost.point === "number") {
-    return { ...category, integratedCost: cost.point };
-  }
-  return category;
+function pointOf(value: unknown): unknown {
+  const range = value as { point?: unknown } | undefined;
+  return range && typeof range === "object" && typeof range.point === "number"
+    ? range.point
+    : value;
+}
+
+function migrateCostRanges<T extends LegacyCategory>(category: T): T {
+  return {
+    ...category,
+    integratedCost: pointOf(category.integratedCost),
+    transitionCost: pointOf(category.transitionCost),
+  };
 }
 
 /**
@@ -74,7 +83,7 @@ export function decodeState(encoded: string): SharedState | null {
         period: PERIODS.some((p) => p.id === parsed.scenario.period)
           ? parsed.scenario.period
           : "year",
-        categories: parsed.scenario.categories.map((c) => migrateIntegratedCost(migrateCategory(c))),
+        categories: parsed.scenario.categories.map((c) => migrateCostRanges(migrateCategory(c))),
       },
     } as SharedState;
   } catch {

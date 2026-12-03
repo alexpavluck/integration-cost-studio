@@ -10,7 +10,7 @@
 import { calculatePaybackYears } from "./cost-model.ts";
 import { baselineAnnualCost, evaluateSelection } from "./cost-engine.ts";
 import {
-  integratedCostRange,
+  costRange,
   interpRange,
   type Category,
   type Scenario,
@@ -91,9 +91,9 @@ export type Stage2Output = {
 function scaledResolver(integratedFraction: number, transitionFraction: number) {
   return {
     integrated: (category: Category) =>
-      interpRange(integratedCostRange(category.integratedCost), integratedFraction),
+      interpRange(costRange(category.integratedCost), integratedFraction),
     transition: (category: Category) =>
-      interpRange(category.transitionCost, transitionFraction),
+      interpRange(costRange(category.transitionCost), transitionFraction),
   };
 }
 

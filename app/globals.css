@@ -1865,3 +1865,20 @@ footer p {
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+/* Single transition-cost estimate below each component table. */
+.transition-field {
+  display: grid;
+  grid-template-columns: auto 160px auto;
+  align-items: center;
+  gap: 12px;
+  align-self: flex-start;
+}
+
+.transition-field .range-field-label {
+  margin-bottom: 0;
+}
+
+.transition-field .derived-range {
+  margin-top: 0;
+}

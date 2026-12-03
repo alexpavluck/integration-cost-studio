@@ -73,11 +73,11 @@ export type Category = {
   perProgram: Record<ProgramId, ProgramEntry>;
   /**
    * Cost per period of a single shared instance once merged — a single best
-   * estimate. Stage 2 tests it ±INTEGRATED_COST_BUFFER (see integratedCostRange).
+   * estimate. Stage 2 tests it ±COST_BUFFER (see costRange).
    */
   integratedCost: number;
-  /** One-time cost to stand up the merge. */
-  transitionCost: CostRange;
+  /** One-time cost to stand up the merge — a single estimate, tested ±COST_BUFFER. */
+  transitionCost: number;
   /** Resources the single shared instance consumes per year. */
   integratedResourceDraw: ResourceDraw;
 };
@@ -139,17 +139,17 @@ export function emptyDraw(): ResourceDraw {
 }
 
 /**
- * How far either side of the entered integrated cost Stage 2 tests. Users enter
- * one figure; the low/high bounds are derived so every component carries the
- * same ±10% uncertainty band.
+ * How far either side of an entered cost Stage 2 tests. Users enter one
+ * estimate for the integrated and the transition cost; the low/high bounds are
+ * derived so every component carries the same ±10% uncertainty band.
  */
-export const INTEGRATED_COST_BUFFER = 0.1;
+export const COST_BUFFER = 0.1;
 
-export function integratedCostRange(point: number): CostRange {
+export function costRange(point: number): CostRange {
   return {
-    low: point * (1 - INTEGRATED_COST_BUFFER),
+    low: point * (1 - COST_BUFFER),
     point,
-    high: point * (1 + INTEGRATED_COST_BUFFER),
+    high: point * (1 + COST_BUFFER),
   };
 }
 
@@ -176,7 +176,7 @@ export function interpRange(range: CostRange, fraction: number): number {
  * fewer vehicles but more coordination and longer deployments, joint supervision
  * needs fewer days but more people and trips. That is what makes the four objectives
  * land on four different bundles instead of agreeing. Distribution saves
- * the least and has the widest transition range — attractive on every
+ * the least and carries the largest transition cost — attractive on every
  * objective, fragile under the downside — so Stage 2 still has a favourite
  * worth warning about.
  */
@@ -193,7 +193,7 @@ export function createExampleScenario(): Scenario {
     plannedIntegration: boolean,
     perProgram: Record<ProgramId, ProgramEntry>,
     integratedCost: number,
-    transitionCost: CostRange,
+    transitionCost: number,
     integratedResourceDraw: ResourceDraw,
     governmentFunded = false,
   ): Category => ({
@@ -222,7 +222,7 @@ export function createExampleScenario(): Scenario {
         eye: entry(120000, { staffHours: 36, vehicleDays: 2, fieldDays: 13 }),
       },
       210000,
-      { low: 110000, point: 120000, high: 135000 },
+      120000,
       { staffHours: 52, vehicleDays: 4, fieldDays: 30 },
     ),
     // Shared fleet: fewer vehicles, but more coordination and longer
@@ -234,13 +234,13 @@ export function createExampleScenario(): Scenario {
         eye: entry(180000, { staffHours: 18, vehicleDays: 10, fieldDays: 25 }),
       },
       330000,
-      { low: 80000, point: 90000, high: 105000 },
+      90000,
       { staffHours: 47, vehicleDays: 14, fieldDays: 62 },
     ),
     // Deliberately fragile: barely beats standalone at the estimate (420k vs
-    // 440k, so +10% already loses money) and its transition range is wide, yet
-    // it looks good on every objective. This is
-    // the trap Stage 2 exists to spring.
+    // 440k, so +10% already loses money) with the largest transition cost, yet
+    // it looks good on every objective. This is the trap Stage 2 exists to
+    // spring.
     category(
       "distribution", "Distribution", true, false,
       {
@@ -248,7 +248,7 @@ export function createExampleScenario(): Scenario {
         eye: entry(200000, { staffHours: 44, vehicleDays: 7, fieldDays: 40 }),
       },
       420000,
-      { low: 150000, point: 190000, high: 260000 },
+      190000,
       { staffHours: 90, vehicleDays: 14, fieldDays: 60 },
     ),
     // Joint supervision visits: fewer days, more people and trips.
@@ -259,7 +259,7 @@ export function createExampleScenario(): Scenario {
         eye: entry(140000, { staffHours: 27, vehicleDays: 5, fieldDays: 31 }),
       },
       290000,
-      { low: 90000, point: 100000, high: 115000 },
+      100000,
       { staffHours: 70, vehicleDays: 12, fieldDays: 40 },
     ),
     // Government funded when merged: leaves the program's books and capacity.
@@ -270,7 +270,7 @@ export function createExampleScenario(): Scenario {
         eye: entry(95000, { staffHours: 22, vehicleDays: 1, fieldDays: 9 }),
       },
       150000,
-      { low: 70000, point: 80000, high: 95000 },
+      80000,
       { staffHours: 30, vehicleDays: 1, fieldDays: 12 },
       true,
     ),
@@ -282,7 +282,7 @@ export function createExampleScenario(): Scenario {
         eye: entry(70000, { staffHours: 12, vehicleDays: 1, fieldDays: 10 }),
       },
       0,
-      { low: 0, point: 0, high: 0 },
+      0,
       { staffHours: 0, vehicleDays: 0, fieldDays: 0 },
     ),
   ];

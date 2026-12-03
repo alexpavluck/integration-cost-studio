@@ -40,7 +40,7 @@ function makeScenario(overrides?: {
       p2: entry(80, draw(8, 1, 1)),
     },
     integratedCost: 150,
-    transitionCost: { low: 50, point: 60, high: 75 },
+    transitionCost: 60,
     integratedResourceDraw: draw(14, 1, 1),
   };
   const categoryB: Category = {
@@ -54,7 +54,7 @@ function makeScenario(overrides?: {
       p2: entry(30, draw(4, 0, 1)),
     },
     integratedCost: 0,
-    transitionCost: { low: 0, point: 0, high: 0 },
+    transitionCost: 0,
     integratedResourceDraw: draw(0, 0, 0),
   };
   return {

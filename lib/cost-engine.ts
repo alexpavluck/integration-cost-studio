@@ -29,7 +29,7 @@ export type CostResolver = {
 
 export const pointResolver: CostResolver = {
   integrated: (category) => category.integratedCost,
-  transition: (category) => category.transitionCost.point,
+  transition: (category) => category.transitionCost,
 };
 
 export type EngineResult = {
