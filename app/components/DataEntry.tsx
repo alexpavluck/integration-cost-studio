@@ -4,7 +4,6 @@ import type { ReactNode } from "react";
 import {
   COST_BUFFER,
   RESOURCE_TYPES,
-  costRange,
   type Scenario,
 } from "../../lib/model.ts";
 import type { PlanComparison } from "../../lib/optimizer.ts";
@@ -267,10 +266,6 @@ export function DataEntry({
                               setScenario(updateCategory(scenario, category.id, { integratedCost: value }))
                             }
                           />
-                          <small className="derived-range">
-                            tested {money(costRange(category.integratedCost).low)}–
-                            {money(costRange(category.integratedCost).high)}
-                          </small>
                         </td>
                         <td>
                           <NumberInput
@@ -282,10 +277,6 @@ export function DataEntry({
                               setScenario(updateCategory(scenario, category.id, { transitionCost: value }))
                             }
                           />
-                          <small className="derived-range">
-                            tested {money(costRange(category.transitionCost).low)}–
-                            {money(costRange(category.transitionCost).high)}
-                          </small>
                         </td>
                         {RESOURCE_TYPES.map((resource) => (
                           <td key={resource.id}>
