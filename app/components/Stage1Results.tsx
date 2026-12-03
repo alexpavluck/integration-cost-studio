@@ -71,18 +71,6 @@ export function Stage1Results({
         </div>
       </div>
 
-      <div className="baseline-strip">
-        <div>
-          <span className="strip-label">Status quo · all separate</span>
-          <strong>{money(stage1.baseline.result.annualCost)}{t.per}</strong>
-        </div>
-        {!stage1.baseline.result.feasible ? (
-          <span className="warn-pill">Status quo breaches a constraint</span>
-        ) : (
-          <span className="ok-pill">Reference baseline</span>
-        )}
-      </div>
-
       <div className="finalist-grid">
         {stage1.finalists.map((bundle, index) => (
           <FinalistCard
