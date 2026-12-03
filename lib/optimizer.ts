@@ -20,6 +20,7 @@ import {
 import {
   RESOURCE_TYPES,
   emptyDraw,
+  horizonPeriods,
   type ResourceDraw,
   type Scenario,
 } from "./model.ts";
@@ -32,9 +33,9 @@ import {
  */
 export const OBJECTIVES = [
   { id: "cost", label: "Cost", unit: "$ annualized" },
-  { id: "staffHours", label: "Staff-hours", unit: "hrs/yr" },
-  { id: "vehicleDays", label: "Vehicle-days", unit: "veh-days/yr" },
-  { id: "fieldDays", label: "Field-days", unit: "field-days/yr" },
+  { id: "staffHours", label: "Number of people", unit: "people" },
+  { id: "vehicleDays", label: "Number of vehicles", unit: "vehicles" },
+  { id: "fieldDays", label: "Number of days", unit: "days" },
 ] as const;
 
 export type Objective = (typeof OBJECTIVES)[number]["id"];
@@ -127,7 +128,7 @@ function toBundle(
   const annualSavingsVsBaseline = baselineAnnual - result.annualCost;
   const programSavingsVsBaseline = baselineAnnual - result.programAnnualCost;
   const countryLiability = result.countryAnnualCost;
-  const horizon = scenario.constraints.horizonYears;
+  const horizon = horizonPeriods(scenario);
   const netSavingsOverHorizon =
     annualSavingsVsBaseline * horizon - result.transitionCost;
   const paybackYears = calculatePaybackYears(
@@ -265,6 +266,16 @@ export function comparePlanToBest(
 
   if (!best) {
     return { userPlan, best: null, add: [], drop: [], objectiveDelta: 0 };
+  }
+
+  // A feasible plan that ties the optimum needs no changes. Without this, an
+  // empty template (every figure 0) told the user to merge components that
+  // gain nothing, just because the tie broke towards merging.
+  if (
+    userPlan.result.feasible &&
+    objectiveValue(best.result, objective) >= objectiveValue(userPlan.result, objective)
+  ) {
+    return { userPlan, best: userPlan, add: [], drop: [], objectiveDelta: 0 };
   }
 
   const baselineAnnual = baselineAnnualCost(scenario);

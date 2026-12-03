@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { createExampleScenario, interpRange } from "../lib/model.ts";
+import { costRange, createExampleScenario, interpRange } from "../lib/model.ts";
 import { runStage1 } from "../lib/optimizer.ts";
 import { DEFAULT_GRID, runStage2 } from "../lib/robustness.ts";
 
@@ -49,11 +49,11 @@ test("the point-estimate winner is the shortlist's own leader", () => {
 });
 
 test("Stage 2 surfaces a worst-case difference the point estimate hides", () => {
-  // Distribution has by far the widest cost range, and every resource objective
-  // wants to merge it — so the staff-hours shortlist leads with a bundle that
-  // includes it. Stage 2 is what reveals that the bundle keeping Distribution
-  // standalone survives the downside far better. That divergence is what Stage 2
-  // is for.
+  // Distribution saves least at the central estimate and has the largest
+  // transition cost, yet every resource objective wants to merge it — so the
+  // people shortlist leads with a bundle that includes it. Stage 2 is what
+  // reveals that the bundle keeping Distribution standalone survives the
+  // downside far better. That divergence is what Stage 2 is for.
   const scenario = createExampleScenario();
   const stage1 = runStage1(scenario, "staffHours");
   const stage2 = runStage2(scenario, stage1.finalists);
@@ -73,15 +73,16 @@ test("Stage 2 surfaces a worst-case difference the point estimate hides", () => 
       "keeping Distribution standalone should have the better worst case",
     );
   }
-  // The point-estimate winner and the robust picks genuinely diverge: a bundle
+  // The point-estimate winner and the maximin pick genuinely diverge: a bundle
   // carrying Distribution is cheapest at the centre, but keeping Distribution
-  // standalone is the maximin (best worst-case) and smallest-worst-shortfall choice.
+  // standalone has the best worst case. (Since v2 every integrated and transition
+  // cost carries the same ±10% band, so the smallest-worst-shortfall pick no longer has to
+  // agree with maximin here.)
   assert.ok(
     withDistribution.some((entry) => entry.bundle.id === stage2.pointEstimateBundleId),
     "the point estimate should favour a Distribution bundle",
   );
   assert.equal(stage2.maximinBundleId, withoutDistribution!.bundle.id);
-  assert.equal(stage2.recommendedBundleId, withoutDistribution!.bundle.id);
   assert.notEqual(stage2.pointEstimateBundleId, stage2.maximinBundleId);
 });
 
@@ -120,4 +121,11 @@ test("the worst shortfall names a real grid cell on the bundle's own grid", () =
     assert.ok(cell, "the cited cell must exist");
     assert.equal(cell!.netSavings, entry.worstShortfall.ownNetSavings);
   }
+});
+
+test("integrated and transition costs are one estimate, swept ±10% either side", () => {
+  const range = costRange(200000);
+  assert.equal(range.low, 180000);
+  assert.equal(range.point, 200000);
+  assert.ok(Math.abs(range.high - 220000) < 1e-6);
 });

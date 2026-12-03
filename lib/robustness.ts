@@ -9,7 +9,13 @@
 
 import { calculatePaybackYears } from "./cost-model.ts";
 import { baselineAnnualCost, evaluateSelection } from "./cost-engine.ts";
-import { interpRange, type Category, type Scenario } from "./model.ts";
+import {
+  costRange,
+  horizonPeriods,
+  interpRange,
+  type Category,
+  type Scenario,
+} from "./model.ts";
 import type { Bundle } from "./optimizer.ts";
 
 /** Fractions in [-1, 1]: -1 = every range at its low, +1 = at its high. */
@@ -70,7 +76,8 @@ export type BundleRobustness = {
 
 export type Stage2Output = {
   grid: GridConfig;
-  horizonYears: number;
+  /** Horizon in periods (rounds or years), e.g. 5 years = 10 rounds. */
+  horizonPeriods: number;
   /** All-separate annual cost — the reference every cell's saving is measured against. */
   baselineAnnualCost: number;
   perBundle: BundleRobustness[];
@@ -86,9 +93,9 @@ export type Stage2Output = {
 function scaledResolver(integratedFraction: number, transitionFraction: number) {
   return {
     integrated: (category: Category) =>
-      interpRange(category.integratedCost, integratedFraction),
+      interpRange(costRange(category.integratedCost), integratedFraction),
     transition: (category: Category) =>
-      interpRange(category.transitionCost, transitionFraction),
+      interpRange(costRange(category.transitionCost), transitionFraction),
   };
 }
 
@@ -98,7 +105,7 @@ function computeCells(
   baselineAnnual: number,
   grid: GridConfig,
 ): GridCell[] {
-  const horizon = scenario.constraints.horizonYears;
+  const horizon = horizonPeriods(scenario);
   const selection = new Set(bundle.mergedCategoryIds);
   const cells: GridCell[] = [];
 
@@ -162,7 +169,7 @@ export function runStage2(
   grid: GridConfig = DEFAULT_GRID,
 ): Stage2Output {
   const baselineAnnual = baselineAnnualCost(scenario);
-  const horizonYears = scenario.constraints.horizonYears;
+  const horizon = horizonPeriods(scenario);
 
   const withCells = finalists.map((bundle) => ({
     bundle,
@@ -248,7 +255,7 @@ export function runStage2(
 
   return {
     grid,
-    horizonYears,
+    horizonPeriods: horizon,
     baselineAnnualCost: baselineAnnual,
     perBundle,
     recommendedBundleId,

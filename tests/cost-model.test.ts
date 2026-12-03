@@ -249,3 +249,9 @@ test("a payback beyond the plot ceiling is reported as no crossover rather than 
   assert.ok(series.maxYear <= 15);
   assert.equal(series.crossoverYear, null);
 });
+
+test("payback on the chart lands on a whole period, never part-way through one", () => {
+  // 300 of transition recovered at 200 a period = 1.5 periods → end of period 2.
+  const series = buildPaybackSeries(1000, 800, 300, 5);
+  assert.equal(series.crossoverYear, 2);
+});

@@ -39,8 +39,8 @@ function makeScenario(overrides?: {
       p1: entry(100, draw(10, 1, 1)),
       p2: entry(80, draw(8, 1, 1)),
     },
-    integratedCost: { low: 130, point: 150, high: 180 },
-    transitionCost: { low: 50, point: 60, high: 75 },
+    integratedCost: 150,
+    transitionCost: 60,
     integratedResourceDraw: draw(14, 1, 1),
   };
   const categoryB: Category = {
@@ -53,8 +53,8 @@ function makeScenario(overrides?: {
       p1: entry(40, draw(5, 0, 1)),
       p2: entry(30, draw(4, 0, 1)),
     },
-    integratedCost: { low: 0, point: 0, high: 0 },
-    transitionCost: { low: 0, point: 0, high: 0 },
+    integratedCost: 0,
+    transitionCost: 0,
     integratedResourceDraw: draw(0, 0, 0),
   };
   return {
@@ -138,7 +138,7 @@ test("resource ceiling is a hard constraint; merging reduces usage and can resto
   const scenario = makeScenario({ staffCeiling: 20 });
   const baseline = evaluateSelection(scenario, new Set());
   assert.equal(baseline.feasible, false); // 27 > 20
-  assert.match(baseline.violations.join(" "), /Staff-hours/);
+  assert.match(baseline.violations.join(" "), /Number of people/);
 
   // Merging A drops its two standalone instances (18) to one shared (14):
   // 14 + 9 = 23 — still over 20, so still infeasible here.
@@ -155,7 +155,7 @@ test("a government-funded merged category leaves the program's budget and capaci
   const standalone = evaluateSelection(scenario, new Set());
 
   // Its shared instance costs the program nothing and draws none of its resources.
-  assert.equal(merged.countryAnnualCost, gov.integratedCost.point);
+  assert.equal(merged.countryAnnualCost, gov.integratedCost);
   assert.ok(merged.programAnnualCost < standalone.programAnnualCost);
   assert.ok(
     merged.programResourceUsage.staffHours < standalone.programResourceUsage.staffHours,
@@ -179,4 +179,10 @@ test("the funding ceiling tests the program's annualized cost, not the total", (
     !merged.violations.some((v) => v.startsWith("Total funding")) ||
       merged.programAnnualizedCost > scenario.constraints.fundingCeiling,
   );
+});
+
+test("a zero limit means no limit set, so it rules nothing out", () => {
+  const scenario = makeScenario({ staffCeiling: 0, fundingCeiling: 0 });
+  const baseline = evaluateSelection(scenario, new Set());
+  assert.equal(baseline.feasible, true, baseline.violations.join("; "));
 });

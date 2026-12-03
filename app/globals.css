@@ -1814,3 +1814,56 @@ footer p {
   color: var(--muted);
   font-weight: 600;
 }
+
+/* Round / year basis toggle on the setup screen. */
+.period-toggle {
+  align-self: flex-start;
+}
+
+/* Vertical / Integrated row groups in each component's entry table. */
+.entry-table .group-col {
+  width: 1%;
+}
+
+.entry-table .group-label {
+  font-size: 11px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+  vertical-align: top;
+  padding-top: 14px;
+}
+
+.entry-table .group-label.integrated {
+  color: var(--teal);
+}
+
+.entry-table .integrated-group tr {
+  background: rgba(9, 108, 103, 0.05);
+}
+
+.entry-table .integrated-group th,
+.entry-table .integrated-group td {
+  border-top: 2px solid var(--line);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+/* Vertical rows have no transition cost: a quiet dash keeps the column aligned. */
+.entry-table .not-applicable {
+  color: var(--muted);
+  text-align: center;
+}
+
+/* The selected-option box is mint itself, so a mint "Robust" pill vanished on it. */
+.recommendation .verdict-badge.pos {
+  background: #fff;
+}

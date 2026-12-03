@@ -1,11 +1,11 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { createExampleScenario, type Scenario } from "../lib/model.ts";
-import { comparePlanToBest, runStage1, type Objective } from "../lib/optimizer.ts";
+import { createBlankScenario, createExampleScenario, type Scenario } from "../lib/model.ts";
+import { runStage1, type Objective } from "../lib/optimizer.ts";
 import { runStage2 } from "../lib/robustness.ts";
 import { buildShareUrl, readStateFromHash } from "../lib/share.ts";
-import { setPlannedIntegration } from "../lib/scenario-edits.ts";
+import { periodTerms } from "../lib/period.ts";
 import { DataEntry } from "./components/DataEntry.tsx";
 import { ConstraintSetup } from "./components/ConstraintSetup.tsx";
 import { Stage1Results } from "./components/Stage1Results.tsx";
@@ -39,10 +39,6 @@ export default function Home() {
   }, []);
 
   const stage1 = useMemo(() => runStage1(scenario, objective), [scenario, objective]);
-  const comparison = useMemo(
-    () => comparePlanToBest(scenario, stage1),
-    [scenario, stage1],
-  );
   const stage2 = useMemo(
     () => runStage2(scenario, stage1.finalists),
     [scenario, stage1.finalists],
@@ -52,6 +48,15 @@ export default function Home() {
 
   const reset = () => {
     setScenario(createExampleScenario());
+    setStep(0);
+    setSelectedFinalistId(null);
+    setObjective("cost");
+    window.history.replaceState(null, "", window.location.pathname);
+  };
+
+  // Clears every example figure but keeps the user's round/year choice.
+  const startBlank = () => {
+    setScenario(createBlankScenario(scenario.period));
     setStep(0);
     setSelectedFinalistId(null);
     setObjective("cost");
@@ -91,6 +96,9 @@ export default function Home() {
         </div>
         <div className="topbar-actions">
           {shareMsg ? <span className="share-msg">{shareMsg}</span> : null}
+          <button className="quiet-button" onClick={startBlank} type="button">
+            Start with a blank template
+          </button>
           <button className="quiet-button" onClick={copyShareLink} type="button">
             Copy link
           </button>
@@ -119,15 +127,12 @@ export default function Home() {
           <DataEntry
             scenario={scenario}
             setScenario={setScenario}
-            comparison={comparison}
             middleSlot={
               <ConstraintSetup
                 scenario={scenario}
                 setScenario={setScenario}
                 baselineUsage={baselineUsage}
-                leanestUsage={stage1.leanest.programResourceUsage}
                 statusQuoCost={stage1.baseline.result.annualizedCost}
-                leanestCost={stage1.leanest.programAnnualizedCost}
               />
             }
           />
@@ -139,19 +144,20 @@ export default function Home() {
               stage1={stage1}
               objective={objective}
               onObjectiveChange={setObjective}
-              comparison={comparison}
-              onAdopt={(ids) => setScenario(setPlannedIntegration(scenario, ids))}
               selectedFinalistId={selectedFinalistId}
               onSelectFinalist={setSelectedFinalistId}
             />
             <SensitivityView
               stage2={stage2}
+              terms={periodTerms(scenario.period)}
               selectedFinalistId={selectedFinalistId}
               onSelectFinalist={setSelectedFinalistId}
             />
           </>
         ) : null}
-        {step === 2 ? <DecisionView stage2={stage2} scenario={scenario} /> : null}
+        {step === 2 ? (
+          <DecisionView stage2={stage2} scenario={scenario} selectedFinalistId={selectedFinalistId} />
+        ) : null}
       </section>
 
       <div className="step-nav">

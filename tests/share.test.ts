@@ -86,3 +86,30 @@ test("a v2 link round-trips both flags independently", () => {
     scenario.categories.map((c) => [c.canIntegrate, c.plannedIntegration]),
   );
 });
+
+test("the round/year basis round-trips, and a link without one reads as per year", () => {
+  const scenario = createExampleScenario();
+  const byRound = decodeState(encodeState({ v: 2, objective: "cost", scenario: { ...scenario, period: "round" } }));
+  assert.equal(byRound?.scenario.period, "round");
+  const legacy = { ...scenario };
+  delete legacy.period;
+  const old = decodeState(encodeState({ v: 2, objective: "cost", scenario: legacy }));
+  assert.equal(old?.scenario.period, "year");
+});
+
+test("a pre-v2 link's cost ranges keep their point estimates", () => {
+  const scenario = createExampleScenario();
+  const legacy = {
+    ...scenario,
+    categories: scenario.categories.map((c) => ({
+      ...c,
+      integratedCost: { low: c.integratedCost - 1, point: c.integratedCost, high: c.integratedCost + 1 },
+      transitionCost: { low: c.transitionCost - 1, point: c.transitionCost, high: c.transitionCost + 1 },
+    })),
+  };
+  const decoded = decodeState(encodeState({ v: 2, objective: "cost", scenario: legacy as never }));
+  assert.deepEqual(
+    decoded?.scenario.categories.map((c) => [c.integratedCost, c.transitionCost]),
+    scenario.categories.map((c) => [c.integratedCost, c.transitionCost]),
+  );
+});

@@ -8,6 +8,7 @@
 import {
   RESOURCE_TYPES,
   addDraw,
+  amortizationPeriods,
   emptyDraw,
   type Category,
   type MergeSelection,
@@ -28,8 +29,8 @@ export type CostResolver = {
 };
 
 export const pointResolver: CostResolver = {
-  integrated: (category) => category.integratedCost.point,
-  transition: (category) => category.transitionCost.point,
+  integrated: (category) => category.integratedCost,
+  transition: (category) => category.transitionCost,
 };
 
 export type EngineResult = {
@@ -126,10 +127,11 @@ export function evaluateSelection(
   }
 
   const annualCost = programAnnualCost + countryAnnualCost;
+  const amortization = amortizationPeriods(scenario);
   const amortize = (annual: number) =>
     annual +
-    (constraints.amortizationYears > 0
-      ? transitionCost / constraints.amortizationYears
+    (amortization > 0
+      ? transitionCost / amortization
       : transitionCost);
   const annualizedCost = amortize(annualCost);
   const programAnnualizedCost = amortize(programAnnualCost);
@@ -140,14 +142,15 @@ export function evaluateSelection(
     const id = resource.id as ResourceTypeId;
     const used = programResourceUsage[id];
     const ceiling = constraints.resourceCeilings[id];
-    if (used > ceiling) {
+    // A zero ceiling means no limit has been entered yet (e.g. a blank template).
+    if (ceiling > 0 && used > ceiling) {
       violations.push(
-        `${resource.label}: ${Math.round(used)} used exceeds ${Math.round(ceiling)} available`,
+        `${resource.ceilingLabel}: ${Math.round(used).toLocaleString()} used exceeds ${Math.round(ceiling).toLocaleString()} available`,
       );
     }
   }
 
-  if (programAnnualizedCost > constraints.fundingCeiling) {
+  if (constraints.fundingCeiling > 0 && programAnnualizedCost > constraints.fundingCeiling) {
     violations.push(
       `Total funding: ${money(programAnnualizedCost)} needed exceeds ${money(constraints.fundingCeiling)} available`,
     );

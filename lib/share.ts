@@ -5,12 +5,39 @@
 
 import type { Scenario } from "./model.ts";
 import type { Objective } from "./optimizer.ts";
+import { PERIODS } from "./period.ts";
 
 export type SharedState = { v: 2; scenario: Scenario; objective: Objective };
 
 const HASH_PREFIX = "#s=";
 
-type LegacyCategory = { shareable?: boolean; canIntegrate?: boolean; plannedIntegration?: boolean };
+type LegacyCategory = {
+  shareable?: boolean;
+  canIntegrate?: boolean;
+  plannedIntegration?: boolean;
+  integratedCost?: unknown;
+  transitionCost?: unknown;
+};
+
+/**
+ * Before v2 the integrated and transition costs were low/point/high ranges;
+ * each is now a single estimate with a derived ±10% band, so an old link keeps
+ * its points.
+ */
+function pointOf(value: unknown): unknown {
+  const range = value as { point?: unknown } | undefined;
+  return range && typeof range === "object" && typeof range.point === "number"
+    ? range.point
+    : value;
+}
+
+function migrateCostRanges<T extends LegacyCategory>(category: T): T {
+  return {
+    ...category,
+    integratedCost: pointOf(category.integratedCost),
+    transitionCost: pointOf(category.transitionCost),
+  };
+}
 
 /**
  * v1 stored a single `shareable` flag that meant both "may merge" and "plan to
@@ -52,7 +79,11 @@ export function decodeState(encoded: string): SharedState | null {
       objective: parsed.objective,
       scenario: {
         ...parsed.scenario,
-        categories: parsed.scenario.categories.map(migrateCategory),
+        // Links made before v2 carry no period; they were always per year.
+        period: PERIODS.some((p) => p.id === parsed.scenario.period)
+          ? parsed.scenario.period
+          : "year",
+        categories: parsed.scenario.categories.map((c) => migrateCostRanges(migrateCategory(c))),
       },
     } as SharedState;
   } catch {

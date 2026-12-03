@@ -265,17 +265,19 @@ export type PaybackSeries = {
   maxValue: number;
 };
 
-/** Hard ceiling on the x axis: a payback 20 years out is a "no" either way. */
-const MAX_PLOTTED_YEARS = 15;
+/** Default ceiling on the x axis: a payback 20 years out is a "no" either way. */
+const MAX_PLOTTED_PERIODS = 15;
 
 /**
- * Cumulative cost of staying separate versus integrating, year by year.
+ * Cumulative cost of staying separate versus integrating, period by period
+ * (year by year, or round by round).
  *
  * Status quo starts at zero and climbs at the baseline rate. Integration starts
- * already down the transition cost and climbs more slowly, so the lines cross at
- * the moment the merge has paid for itself. That crossing is
- * `transitionCost / annualSavings` — the same expression `calculatePaybackYears`
- * evaluates, so the chart and the payback figure beside it cannot disagree.
+ * already down the transition cost and climbs more slowly. Savings are only
+ * realized at the end of each period, so the payback is reported as the first
+ * WHOLE period by whose end integration has caught up: the ceiling of
+ * `transitionCost / savings`, the same figure `paybackLabel` shows beside the
+ * chart, so the two cannot disagree.
  *
  * Costs are totals (program + country). The program-only figure would count work
  * shifted to the national program as a saving and cross flatteringly early.
@@ -285,17 +287,19 @@ export function buildPaybackSeries(
   integratedAnnualCost: number,
   transitionCost: number,
   horizonYears: number,
+  maxPeriods: number = MAX_PLOTTED_PERIODS,
 ): PaybackSeries {
   const annualSavings = baselineAnnualCost - integratedAnnualCost;
-  const crossoverYear = calculatePaybackYears(transitionCost, annualSavings);
+  const exact = calculatePaybackYears(transitionCost, annualSavings);
+  const crossoverYear = exact === null ? null : Math.ceil(exact);
 
   // Extend past the horizon when payback lands beyond it, so the crossing is on
   // screen rather than implied off the right edge.
   const needed =
-    crossoverYear === null ? horizonYears : Math.ceil(crossoverYear) + 1;
+    crossoverYear === null ? horizonYears : crossoverYear + 1;
   const maxYear = Math.max(
     1,
-    Math.min(MAX_PLOTTED_YEARS, Math.max(horizonYears, needed)),
+    Math.min(maxPeriods, Math.max(horizonYears, needed)),
   );
 
   const points: PaybackPoint[] = [];

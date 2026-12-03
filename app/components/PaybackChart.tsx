@@ -4,6 +4,7 @@ import { useMemo, useRef, useState } from "react";
 import { money, signedMoney } from "../../lib/format.ts";
 import { buildPaybackSeries } from "../../lib/cost-model.ts";
 import type { Bundle } from "../../lib/optimizer.ts";
+import { countOf, type PeriodTerms } from "../../lib/period.ts";
 
 const VIEW_W = 720;
 const VIEW_H = 320;
@@ -20,19 +21,24 @@ function niceCeil(value: number): number {
   return step * magnitude;
 }
 
-function yearLabel(years: number): string {
-  const whole = Math.ceil(years);
-  return `year ${whole}`;
+function periodLabel(periods: number, terms: PeriodTerms): string {
+  return `${terms.noun} ${Math.ceil(periods)}`;
 }
 
 export function PaybackChart({
   bundle,
   baselineAnnualCost,
-  horizonYears,
+  horizonPeriods,
+  maxPeriods,
+  terms: t,
 }: {
   bundle: Bundle;
   baselineAnnualCost: number;
-  horizonYears: number;
+  /** Horizon in periods: years, or rounds at two a year (5 years = 10 rounds). */
+  horizonPeriods: number;
+  /** Furthest the x axis may extend to show a late payback. */
+  maxPeriods: number;
+  terms: PeriodTerms;
 }) {
   const svgRef = useRef<SVGSVGElement>(null);
   const [hoverYear, setHoverYear] = useState<number | null>(null);
@@ -43,9 +49,10 @@ export function PaybackChart({
         baselineAnnualCost,
         bundle.result.annualCost,
         bundle.result.transitionCost,
-        horizonYears,
+        horizonPeriods,
+        maxPeriods,
       ),
-    [baselineAnnualCost, bundle, horizonYears],
+    [baselineAnnualCost, bundle, horizonPeriods, maxPeriods],
   );
 
   const yMax = niceCeil(series.maxValue);
@@ -76,11 +83,11 @@ export function PaybackChart({
   const summary =
     series.crossoverYear === null
       ? annualSavings > 0
-        ? `This option saves ${money(annualSavings)} a year, but the transition cost is large enough that it does not pay for itself within ${series.maxYear} years.`
-        : `This option costs ${money(-annualSavings)} a year more to run than staying separate, so it never pays for itself.`
-      : `Costs more up front, then pulls ahead in ${yearLabel(series.crossoverYear)} and saves ${money(annualSavings)} every year after.`;
+        ? `This option saves ${money(annualSavings)} ${t.perWord}, but the transition cost is large enough that it does not pay for itself within ${countOf(series.maxYear, t)}.`
+        : `This option costs ${money(-annualSavings)} ${t.perWord} more to run than staying separate, so it never pays for itself.`
+      : `Costs more up front, then pulls ahead in ${periodLabel(series.crossoverYear, t)} and saves ${money(annualSavings)} every ${t.noun} after.`;
 
-  const caption = `Cumulative cost over ${series.maxYear} years. Staying separate reaches ${money(last.statusQuo)}; this option starts at ${money(bundle.result.transitionCost)} of transition cost and reaches ${money(last.integrated)}. ${summary}`;
+  const caption = `Cumulative cost over ${countOf(series.maxYear, t)}. Staying separate reaches ${money(last.statusQuo)}; this option starts at ${money(bundle.result.transitionCost)} of transition cost and reaches ${money(last.integrated)}. ${summary}`;
 
   const handleMove = (event: React.MouseEvent<SVGSVGElement>) => {
     const svg = svgRef.current;
@@ -97,7 +104,7 @@ export function PaybackChart({
       <div className="payback-head">
         <h3 id="payback-title">When does it pay for itself?</h3>
         <p>
-          Everything this option costs, added up year by year, against the cost of
+          Everything this option costs, added up {t.noun} by {t.noun}, against the cost of
           leaving the programs separate. Where the lines cross is the moment the
           transition has paid for itself.
         </p>
@@ -153,7 +160,7 @@ export function PaybackChart({
           y={VIEW_H - 4}
           textAnchor="middle"
         >
-          YEARS
+          {t.plural.toUpperCase()}
         </text>
 
         {series.crossoverYear !== null ? (
@@ -176,7 +183,7 @@ export function PaybackChart({
               x={x(series.crossoverYear) + 8}
               y={PAD.top + 14}
             >
-              pays for itself · {yearLabel(series.crossoverYear)}
+              pays for itself · {periodLabel(series.crossoverYear, t)}
             </text>
           </g>
         ) : null}
@@ -217,13 +224,13 @@ export function PaybackChart({
 
       {hovered ? (
         <p className="payback-readout" role="status">
-          <strong>Year {hovered.year}</strong> · staying separate {money(hovered.statusQuo)} ·
+          <strong>{t.Noun} {hovered.year}</strong> · staying separate {money(hovered.statusQuo)} ·
           this option {money(hovered.integrated)} ·{" "}
           <strong>{signedMoney(hovered.statusQuo - hovered.integrated)}</strong>{" "}
           {hovered.statusQuo >= hovered.integrated ? "ahead" : "behind"}
         </p>
       ) : (
-        <p className="payback-readout muted">Hover the chart to read any year.</p>
+        <p className="payback-readout muted">Hover the chart to read any {t.noun}.</p>
       )}
 
       <p className="payback-summary">{summary}</p>
@@ -233,7 +240,7 @@ export function PaybackChart({
         <table>
           <thead>
             <tr>
-              <th scope="col">Year</th>
+              <th scope="col">{t.Noun}</th>
               <th scope="col">Staying separate</th>
               <th scope="col">This option</th>
               <th scope="col">Difference</th>

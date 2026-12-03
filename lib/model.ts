@@ -6,15 +6,25 @@
 // A category can either stay standalone (each program keeps its own instance) or
 // merge into a single shared instance across all programs.
 
+import { DEFAULT_PERIOD, periodsPerYear, type Period } from "./period.ts";
+
 /**
  * Resource types are a fixed, known set so the data-entry UI can show one column
  * per type. "Multiple resource types, not just one number" (spec §1) without
  * making every draw an open-ended map the UI can't lay out.
  */
+// `label` heads the data-entry columns (what one instance uses); `ceilingLabel`
+// names the capacity limit (what is available). The ids are kept from v1 so
+// existing share links still load.
 export const RESOURCE_TYPES = [
-  { id: "staffHours", label: "Staff-hours", unit: "hrs/yr" },
-  { id: "vehicleDays", label: "Vehicle-days", unit: "veh-days/yr" },
-  { id: "fieldDays", label: "Field-days", unit: "field-days/yr" },
+  { id: "staffHours", label: "Number of people", ceilingLabel: "Number of people", unit: "people" },
+  { id: "vehicleDays", label: "Number of vehicles", ceilingLabel: "Number of vehicles", unit: "vehicles" },
+  {
+    id: "fieldDays",
+    label: "Number of days",
+    ceilingLabel: "Number of days available for this activity",
+    unit: "days",
+  },
 ] as const;
 
 export type ResourceTypeId = (typeof RESOURCE_TYPES)[number]["id"];
@@ -61,10 +71,13 @@ export type Category = {
   governmentFunded: boolean;
   /** Per-program standalone entries, keyed by program id. */
   perProgram: Record<ProgramId, ProgramEntry>;
-  /** Annual cost of a single shared instance once merged. */
-  integratedCost: CostRange;
-  /** One-time cost to stand up the merge. */
-  transitionCost: CostRange;
+  /**
+   * Cost per period of a single shared instance once merged — a single best
+   * estimate. Stage 2 tests it ±COST_BUFFER (see costRange).
+   */
+  integratedCost: number;
+  /** One-time cost to stand up the merge — a single estimate, tested ±COST_BUFFER. */
+  transitionCost: number;
   /** Resources the single shared instance consumes per year. */
   integratedResourceDraw: ResourceDraw;
 };
@@ -75,23 +88,44 @@ export type Program = {
 };
 
 export type Constraints = {
-  /** Maximum available per resource type per year (hard ceiling, spec §3). */
+  /**
+   * Maximum available per resource type per period (hard ceiling, spec §3).
+   * Zero means no limit has been set, so it constrains nothing.
+   */
   resourceCeilings: ResourceDraw;
   /**
    * Maximum total annualized cost the budget can fund. A hard ceiling like
    * the resource ceilings — an arrangement whose annualized cost exceeds it is
    * infeasible. Defaults to the status-quo cost (so the current programs exactly
    * fit today's budget); lower it to model funding going down, which can force
-   * integration to fit within the reduced envelope.
+   * integration to fit within the reduced envelope. Zero means no limit set.
    */
   fundingCeiling: number;
-  /** One-time transition cost is spread over these years in the annualized objective (spec §4). */
+  /**
+   * One-time transition cost is spread over these years in the annualized
+   * objective (spec §4). In periods: see amortizationPeriods.
+   */
   amortizationYears: number;
-  /** Planning horizon for net-savings and payback figures. */
+  /** Planning horizon for net-savings and payback figures, in years. In periods: see horizonPeriods. */
   horizonYears: number;
 };
 
+/** The planning horizon counted in the scenario's periods (e.g. 5 years → 10 rounds). */
+export function horizonPeriods(scenario: Scenario): number {
+  return scenario.constraints.horizonYears * periodsPerYear(scenario.period);
+}
+
+/** The amortization span counted in the scenario's periods. */
+export function amortizationPeriods(scenario: Scenario): number {
+  return scenario.constraints.amortizationYears * periodsPerYear(scenario.period);
+}
+
 export type Scenario = {
+  /**
+   * Whether every figure is per campaign round or per year. Labels only — see
+   * lib/period.ts. Optional so links made before v2 still load (as "year").
+   */
+  period?: Period;
   programs: Program[];
   categories: Category[];
   constraints: Constraints;
@@ -121,6 +155,21 @@ export function emptyDraw(): ResourceDraw {
 }
 
 /**
+ * How far either side of an entered cost Stage 2 tests. Users enter one
+ * estimate for the integrated and the transition cost; the low/high bounds are
+ * derived so every component carries the same ±10% uncertainty band.
+ */
+export const COST_BUFFER = 0.1;
+
+export function costRange(point: number): CostRange {
+  return {
+    low: point * (1 - COST_BUFFER),
+    point,
+    high: point * (1 + COST_BUFFER),
+  };
+}
+
+/**
  * Interpolate a cost range at a fraction in [-1, 1]: 0 → point, +1 → high,
  * −1 → low, with linear interpolation in between. This is how the Stage 2 grid
  * turns a robustness axis into an actual cost, so a wider entered range moves
@@ -139,12 +188,13 @@ export function interpRange(range: CostRange, fraction: number): number {
  * Two generically-named vertical programs that share field infrastructure
  * (modeled on an NTD mass-drug-administration + eye-health pairing). Numbers are
  * illustrative dollar figures chosen so the merges trade against one another:
- * central training buys staff-hours with travel, a shared fleet buys
- * vehicle-days with coordination and longer deployments, joint supervision buys
- * field-days with staff-hours and trips. That is what makes the four objectives
- * land on four different bundles instead of agreeing. Distribution keeps a
- * deliberately wide cost range — attractive on every objective, fragile under
- * the downside — so Stage 2 still has a favourite worth warning about.
+ * central training needs fewer people but more travel, a shared fleet needs
+ * fewer vehicles but more coordination and longer deployments, joint supervision
+ * needs fewer days but more people and trips. That is what makes the four objectives
+ * land on four different bundles instead of agreeing. Distribution saves
+ * the least and carries the largest transition cost — attractive on every
+ * objective, fragile under the downside — so Stage 2 still has a favourite
+ * worth warning about.
  */
 export function createExampleScenario(): Scenario {
   const programs: Program[] = [
@@ -158,8 +208,8 @@ export function createExampleScenario(): Scenario {
     canIntegrate: boolean,
     plannedIntegration: boolean,
     perProgram: Record<ProgramId, ProgramEntry>,
-    integratedCost: CostRange,
-    transitionCost: CostRange,
+    integratedCost: number,
+    transitionCost: number,
     integratedResourceDraw: ResourceDraw,
     governmentFunded = false,
   ): Category => ({
@@ -180,74 +230,75 @@ export function createExampleScenario(): Scenario {
   ): ProgramEntry => ({ standaloneCost, resourceDraw });
 
   const categories: Category[] = [
-    // Central training: far fewer staff-hours, but people travel to it.
+    // Central training: fewer people, but they travel to it.
     category(
       "training", "Training", true, true,
       {
-        mda: entry(150000, { staffHours: 400, vehicleDays: 20, fieldDays: 30 }),
-        eye: entry(120000, { staffHours: 360, vehicleDays: 18, fieldDays: 26 }),
+        mda: entry(150000, { staffHours: 40, vehicleDays: 2, fieldDays: 15 }),
+        eye: entry(120000, { staffHours: 36, vehicleDays: 2, fieldDays: 13 }),
       },
-      { low: 200000, point: 210000, high: 225000 },
-      { low: 110000, point: 120000, high: 135000 },
-      { staffHours: 520, vehicleDays: 40, fieldDays: 60 },
+      210000,
+      120000,
+      { staffHours: 52, vehicleDays: 4, fieldDays: 30 },
     ),
-    // Shared fleet: many fewer vehicle-days, but more coordination and longer
+    // Shared fleet: fewer vehicles, but more coordination and longer
     // deployments once routes are consolidated.
     category(
       "transport", "Transportation", true, false,
       {
-        mda: entry(210000, { staffHours: 200, vehicleDays: 120, fieldDays: 60 }),
-        eye: entry(180000, { staffHours: 180, vehicleDays: 100, fieldDays: 50 }),
+        mda: entry(210000, { staffHours: 20, vehicleDays: 12, fieldDays: 30 }),
+        eye: entry(180000, { staffHours: 18, vehicleDays: 10, fieldDays: 25 }),
       },
-      { low: 310000, point: 330000, high: 360000 },
-      { low: 80000, point: 90000, high: 105000 },
-      { staffHours: 470, vehicleDays: 140, fieldDays: 125 },
+      330000,
+      90000,
+      { staffHours: 47, vehicleDays: 14, fieldDays: 62 },
     ),
-    // Deliberately fragile: barely beats standalone at the point estimate and
-    // costs far more at the high end, yet looks good on every objective. This is
-    // the trap Stage 2 exists to spring.
+    // Deliberately fragile: barely beats standalone at the estimate (420k vs
+    // 440k, so +10% already loses money) with the largest transition cost, yet
+    // it looks good on every objective. This is the trap Stage 2 exists to
+    // spring.
     category(
       "distribution", "Distribution", true, false,
       {
-        mda: entry(240000, { staffHours: 500, vehicleDays: 80, fieldDays: 90 }),
-        eye: entry(200000, { staffHours: 440, vehicleDays: 70, fieldDays: 80 }),
+        mda: entry(240000, { staffHours: 50, vehicleDays: 8, fieldDays: 45 }),
+        eye: entry(200000, { staffHours: 44, vehicleDays: 7, fieldDays: 40 }),
       },
-      { low: 370000, point: 420000, high: 560000 },
-      { low: 150000, point: 190000, high: 260000 },
-      { staffHours: 900, vehicleDays: 140, fieldDays: 120 },
+      420000,
+      190000,
+      { staffHours: 90, vehicleDays: 14, fieldDays: 60 },
     ),
-    // Joint supervision visits: many fewer field-days, more staff-hours and trips.
+    // Joint supervision visits: fewer days, more people and trips.
     category(
       "supervision", "Supervision", true, true,
       {
-        mda: entry(160000, { staffHours: 300, vehicleDays: 60, fieldDays: 70 }),
-        eye: entry(140000, { staffHours: 270, vehicleDays: 54, fieldDays: 62 }),
+        mda: entry(160000, { staffHours: 30, vehicleDays: 6, fieldDays: 35 }),
+        eye: entry(140000, { staffHours: 27, vehicleDays: 5, fieldDays: 31 }),
       },
-      { low: 270000, point: 290000, high: 320000 },
-      { low: 90000, point: 100000, high: 115000 },
-      { staffHours: 700, vehicleDays: 122, fieldDays: 80 },
+      290000,
+      100000,
+      { staffHours: 70, vehicleDays: 12, fieldDays: 40 },
     ),
     // Government funded when merged: leaves the program's books and capacity.
     category(
       "data", "Data & M&E", true, false,
       {
-        mda: entry(110000, { staffHours: 250, vehicleDays: 10, fieldDays: 20 }),
-        eye: entry(95000, { staffHours: 225, vehicleDays: 9, fieldDays: 18 }),
+        mda: entry(110000, { staffHours: 25, vehicleDays: 1, fieldDays: 10 }),
+        eye: entry(95000, { staffHours: 22, vehicleDays: 1, fieldDays: 9 }),
       },
-      { low: 140000, point: 150000, high: 170000 },
-      { low: 70000, point: 80000, high: 95000 },
-      { staffHours: 300, vehicleDays: 12, fieldDays: 25 },
+      150000,
+      80000,
+      { staffHours: 30, vehicleDays: 1, fieldDays: 12 },
       true,
     ),
     // Drug-specific: policy forbids merging, whatever the numbers say.
     category(
       "safety", "Drug safety monitoring", false, false,
       {
-        mda: entry(90000, { staffHours: 150, vehicleDays: 15, fieldDays: 25 }),
-        eye: entry(70000, { staffHours: 120, vehicleDays: 12, fieldDays: 20 }),
+        mda: entry(90000, { staffHours: 15, vehicleDays: 2, fieldDays: 12 }),
+        eye: entry(70000, { staffHours: 12, vehicleDays: 1, fieldDays: 10 }),
       },
-      { low: 0, point: 0, high: 0 },
-      { low: 0, point: 0, high: 0 },
+      0,
+      0,
       { staffHours: 0, vehicleDays: 0, fieldDays: 0 },
     ),
   ];
@@ -264,13 +315,56 @@ export function createExampleScenario(): Scenario {
   );
 
   const constraints: Constraints = {
-    // Field-days bites: the status quo draws 551 against a ceiling of 540, so
+    // Days available bites: the status quo needs 275 days against 270 available, so
     // doing nothing is not an option and some arrangements are ruled out.
-    resourceCeilings: { staffHours: 3500, vehicleDays: 600, fieldDays: 540 },
+    resourceCeilings: { staffHours: 350, vehicleDays: 60, fieldDays: 270 },
     fundingCeiling: statusQuoCost,
     amortizationYears: 5,
     horizonYears: 5,
   };
 
-  return { programs, categories, constraints };
+  return { period: DEFAULT_PERIOD, programs, categories, constraints };
+}
+
+// --- blank template ----------------------------------------------------------
+
+/**
+ * A clean starting point: two programs with their default names and one empty
+ * component, so the setup table shows its shape. Every figure is zero, and a
+ * zero limit means "no limit set" (see cost-engine), so nothing is ruled out
+ * until the user enters their own limits.
+ */
+export function createBlankScenario(period: Period = DEFAULT_PERIOD): Scenario {
+  const programs: Program[] = [
+    { id: "prog-1", name: "Program 1" },
+    { id: "prog-2", name: "Program 2" },
+  ];
+  const perProgram: Record<ProgramId, ProgramEntry> = {};
+  for (const program of programs) {
+    perProgram[program.id] = { standaloneCost: 0, resourceDraw: zeroDraw() };
+  }
+  const categories: Category[] = [
+    {
+      id: "cat-1",
+      name: "New category",
+      canIntegrate: true,
+      plannedIntegration: false,
+      governmentFunded: false,
+      perProgram,
+      integratedCost: 0,
+      transitionCost: 0,
+      integratedResourceDraw: zeroDraw(),
+    },
+  ];
+  return {
+    period,
+    programs,
+    categories,
+    constraints: {
+      resourceCeilings: zeroDraw(),
+      fundingCeiling: 0,
+      amortizationYears: 5,
+      horizonYears: 5,
+    },
+  };
 }

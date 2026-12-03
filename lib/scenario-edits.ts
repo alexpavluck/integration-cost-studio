@@ -6,15 +6,13 @@ import {
   RESOURCE_TYPES,
   type Category,
   type Constraints,
-  type CostRange,
   type Program,
   type ProgramEntry,
   type ResourceDraw,
   type ResourceTypeId,
   type Scenario,
 } from "./model.ts";
-
-type RangeKey = "integratedCost" | "transitionCost";
+import type { Period } from "./period.ts";
 
 function zeroDraw(): ResourceDraw {
   return { staffHours: 0, vehicleDays: 0, fieldDays: 0 };
@@ -46,6 +44,10 @@ export function updateProgram(
   };
 }
 
+export function updatePeriod(scenario: Scenario, period: Period): Scenario {
+  return { ...scenario, period };
+}
+
 export function updateConstraints(
   scenario: Scenario,
   patch: Partial<Constraints>,
@@ -70,25 +72,20 @@ export function updateCategory(
   scenario: Scenario,
   categoryId: string,
   patch: Partial<
-    Pick<Category, "name" | "canIntegrate" | "plannedIntegration" | "governmentFunded">
+    Pick<
+      Category,
+      | "name"
+      | "canIntegrate"
+      | "plannedIntegration"
+      | "governmentFunded"
+      | "integratedCost"
+      | "transitionCost"
+    >
   >,
 ): Scenario {
   return mapCategory(scenario, categoryId, (category) => ({
     ...category,
     ...patch,
-  }));
-}
-
-export function updateRange(
-  scenario: Scenario,
-  categoryId: string,
-  range: RangeKey,
-  field: keyof CostRange,
-  value: number,
-): Scenario {
-  return mapCategory(scenario, categoryId, (category) => ({
-    ...category,
-    [range]: { ...category[range], [field]: value },
   }));
 }
 
@@ -170,8 +167,8 @@ export function addCategory(scenario: Scenario): Scenario {
     plannedIntegration: false,
     governmentFunded: false,
     perProgram,
-    integratedCost: { low: 140, point: 150, high: 170 },
-    transitionCost: { low: 40, point: 50, high: 65 },
+    integratedCost: 150,
+    transitionCost: 50,
     integratedResourceDraw: zeroDraw(),
   };
   return { ...scenario, categories: [...scenario.categories, category] };

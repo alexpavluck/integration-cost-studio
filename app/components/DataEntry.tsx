@@ -1,9 +1,13 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { RESOURCE_TYPES, type Scenario } from "../../lib/model.ts";
-import type { PlanComparison } from "../../lib/optimizer.ts";
-import { money } from "../../lib/format.ts";
+import {
+  COST_BUFFER,
+  RESOURCE_TYPES,
+  type Scenario,
+} from "../../lib/model.ts";
+import { money, pct } from "../../lib/format.ts";
+import { PERIODS, periodTerms } from "../../lib/period.ts";
 import {
   addCategory,
   addProgram,
@@ -13,31 +17,23 @@ import {
   updateEntry,
   updateEntryResource,
   updateIntegratedResource,
+  updatePeriod,
   updateProgram,
-  updateRange,
 } from "../../lib/scenario-edits.ts";
 import { NumberInput, TextInput } from "./ui.tsx";
 
 export function DataEntry({
   scenario,
   setScenario,
-  comparison,
   middleSlot,
 }: {
   scenario: Scenario;
   setScenario: (next: Scenario) => void;
-  /**
-   * The optimizer's view of the current plan. Surfaced here so its disagreement
-   * with the user is visible while they are still editing inputs, rather than
-   * only after they walk to the analysis step.
-   */
-  comparison: PlanComparison;
   /** Rendered between the programs card and the component categories. */
   middleSlot?: ReactNode;
 }) {
   const { programs, categories } = scenario;
-  const wouldAdd = new Set(comparison.add.map((change) => change.id));
-  const wouldDrop = new Set(comparison.drop.map((change) => change.id));
+  const t = periodTerms(scenario.period);
 
   return (
     <div className="screen">
@@ -83,6 +79,32 @@ export function DataEntry({
         </div>
       </section>
 
+      <section className="card period-card" aria-labelledby="period-title">
+        <div className="card-head">
+          <h3 id="period-title">Integration timing</h3>
+          <span className="card-hint">
+            Every cost, resource and limit below is entered {t.perWord}
+          </span>
+        </div>
+        <div className="objective-toggle period-toggle" role="radiogroup" aria-labelledby="period-title">
+          {PERIODS.map((p) => {
+            const active = (scenario.period ?? "year") === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={active ? "active" : ""}
+                onClick={() => setScenario(updatePeriod(scenario, p.id))}
+              >
+                {p.label}
+              </button>
+            );
+          })}
+        </div>
+      </section>
+
       {middleSlot}
 
       <div className="card-head categories-head">
@@ -107,12 +129,6 @@ export function DataEntry({
                   value={category.name}
                   onChange={(value) => setScenario(updateCategory(scenario, category.id, { name: value }))}
                 />
-                {wouldAdd.has(category.id) ? (
-                  <span className="model-hint">model suggests integrating</span>
-                ) : null}
-                {wouldDrop.has(category.id) ? (
-                  <span className="model-hint">model suggests keeping separate</span>
-                ) : null}
                 <div className="category-flags">
                   <label className={`shareable-toggle${category.canIntegrate ? " on" : ""}`}>
                     <input
@@ -122,29 +138,11 @@ export function DataEntry({
                         setScenario(
                           updateCategory(scenario, category.id, {
                             canIntegrate: event.target.checked,
-                            plannedIntegration: event.target.checked && category.plannedIntegration,
                           }),
                         )
                       }
                     />
                     <span>{category.canIntegrate ? "Can be integrated" : "Never integrate"}</span>
-                  </label>
-                  <label
-                    className={`plan-toggle${category.plannedIntegration ? " on" : ""}${category.canIntegrate ? "" : " disabled"}`}
-                  >
-                    <input
-                      type="checkbox"
-                      disabled={!category.canIntegrate}
-                      checked={category.plannedIntegration}
-                      onChange={(event) =>
-                        setScenario(
-                          updateCategory(scenario, category.id, {
-                            plannedIntegration: event.target.checked,
-                          }),
-                        )
-                      }
-                    />
-                    <span>In my plan</span>
                   </label>
                 </div>
                 {categories.length > 1 ? (
@@ -163,8 +161,12 @@ export function DataEntry({
                 <table className="entry-table">
                   <thead>
                     <tr>
+                      <th scope="col" className="group-col">
+                        <span className="visually-hidden">Arrangement</span>
+                      </th>
                       <th scope="col">Program</th>
-                      <th scope="col">Standalone $/yr</th>
+                      <th scope="col">Cost {t.per}</th>
+                      {category.canIntegrate ? <th scope="col">Transition (one-time)</th> : null}
                       {RESOURCE_TYPES.map((resource) => (
                         <th scope="col" key={resource.id}>
                           {resource.label}
@@ -172,12 +174,17 @@ export function DataEntry({
                       ))}
                     </tr>
                   </thead>
-                  <tbody>
-                    {programs.map((program) => {
+                  <tbody className="separate-group">
+                    {programs.map((program, index) => {
                       const entry = category.perProgram[program.id];
                       if (!entry) return null;
                       return (
                         <tr key={program.id}>
+                          {index === 0 ? (
+                            <th scope="rowgroup" rowSpan={programs.length} className="group-label">
+                              Separate
+                            </th>
+                          ) : null}
                           <th scope="row">{program.name}</th>
                           <td>
                             <NumberInput
@@ -188,6 +195,11 @@ export function DataEntry({
                               onChange={(value) => setScenario(updateEntry(scenario, category.id, program.id, { standaloneCost: value }))}
                             />
                           </td>
+                          {category.canIntegrate ? (
+                            <td className="not-applicable" aria-label="No transition cost when kept separate">
+                              —
+                            </td>
+                          ) : null}
                           {RESOURCE_TYPES.map((resource) => (
                             <td key={resource.id}>
                               <NumberInput
@@ -201,16 +213,59 @@ export function DataEntry({
                       );
                     })}
                   </tbody>
+                  {category.canIntegrate ? (
+                    <tbody className="integrated-group">
+                      <tr>
+                        <th scope="rowgroup" className="group-label integrated">
+                          Integrated
+                        </th>
+                        <th scope="row">
+                          Shared instance
+                        </th>
+                        <td>
+                          <NumberInput
+                            ariaLabel={`Integrated cost for ${category.name}`}
+                            prefix="$"
+                            step={1000}
+                            value={category.integratedCost}
+                            onChange={(value) =>
+                              setScenario(updateCategory(scenario, category.id, { integratedCost: value }))
+                            }
+                          />
+                        </td>
+                        <td>
+                          <NumberInput
+                            ariaLabel={`Transition cost for ${category.name}`}
+                            prefix="$"
+                            step={1000}
+                            value={category.transitionCost}
+                            onChange={(value) =>
+                              setScenario(updateCategory(scenario, category.id, { transitionCost: value }))
+                            }
+                          />
+                        </td>
+                        {RESOURCE_TYPES.map((resource) => (
+                          <td key={resource.id}>
+                            <NumberInput
+                              ariaLabel={`Integrated ${resource.label} for ${category.name}`}
+                              value={category.integratedResourceDraw[resource.id]}
+                              onChange={(value) => setScenario(updateIntegratedResource(scenario, category.id, resource.id, value))}
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    </tbody>
+                  ) : null}
                 </table>
               </div>
 
               {category.canIntegrate ? (
                 <div className="merged-estimates">
                   <p className="merged-lead">
-                    If merged into one shared instance (combined standalone today:{" "}
-                    <strong>{money(combinedStandalone)}/yr</strong>). Enter these
-                    as ranges — the point estimate drives shortlisting, the
-                    low/high bound the robustness sweep.
+                    Separate cost today: <strong>{money(combinedStandalone)}{t.per}</strong>{" "}
+                    combined. The integrated row is one shared instance replacing them.
+                    Stage 2 tests the integrated and transition costs{" "}
+                    {pct(COST_BUFFER)} either side.
                   </p>
                   <label className={`gov-toggle${category.governmentFunded ? " on" : ""}`}>
                     <input
@@ -228,37 +283,6 @@ export function DataEntry({
                       </small>
                     </span>
                   </label>
-                  <div className="range-row">
-                    <RangeField
-                      label="Integrated cost $/yr"
-                      category={category.id}
-                      rangeKey="integratedCost"
-                      values={category.integratedCost}
-                      scenario={scenario}
-                      setScenario={setScenario}
-                    />
-                    <RangeField
-                      label="Transition cost (one-time)"
-                      category={category.id}
-                      rangeKey="transitionCost"
-                      values={category.transitionCost}
-                      scenario={scenario}
-                      setScenario={setScenario}
-                    />
-                  </div>
-                  <div className="merged-resources">
-                    <span className="merged-resources-label">Shared-instance resource draw</span>
-                    {RESOURCE_TYPES.map((resource) => (
-                      <label className="mini-field" key={resource.id}>
-                        <span>{resource.label}</span>
-                        <NumberInput
-                          ariaLabel={`Merged ${resource.label} for ${category.name}`}
-                          value={category.integratedResourceDraw[resource.id]}
-                          onChange={(value) => setScenario(updateIntegratedResource(scenario, category.id, resource.id, value))}
-                        />
-                      </label>
-                    ))}
-                  </div>
                 </div>
               ) : (
                 <p className="nonneg-note">
@@ -269,42 +293,6 @@ export function DataEntry({
             </section>
           );
         })}
-      </div>
-    </div>
-  );
-}
-
-function RangeField({
-  label,
-  category,
-  rangeKey,
-  values,
-  scenario,
-  setScenario,
-}: {
-  label: string;
-  category: string;
-  rangeKey: "integratedCost" | "transitionCost";
-  values: { low: number; point: number; high: number };
-  scenario: Scenario;
-  setScenario: (next: Scenario) => void;
-}) {
-  return (
-    <div className={`range-field${rangeKey === "transitionCost" ? " boxed" : ""}`}>
-      <span className="range-field-label">{label}</span>
-      <div className="range-inputs">
-        {(["low", "point", "high"] as const).map((field) => (
-          <label className="mini-field" key={field}>
-            <span>{field === "point" ? "Point" : field === "low" ? "Low" : "High"}</span>
-            <NumberInput
-              ariaLabel={`${label} ${field}`}
-              prefix="$"
-              step={5}
-              value={values[field]}
-              onChange={(value) => setScenario(updateRange(scenario, category, rangeKey, field, value))}
-            />
-          </label>
-        ))}
       </div>
     </div>
   );
