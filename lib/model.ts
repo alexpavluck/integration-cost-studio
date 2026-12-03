@@ -88,14 +88,17 @@ export type Program = {
 };
 
 export type Constraints = {
-  /** Maximum available per resource type per year (hard ceiling, spec §3). */
+  /**
+   * Maximum available per resource type per period (hard ceiling, spec §3).
+   * Zero means no limit has been set, so it constrains nothing.
+   */
   resourceCeilings: ResourceDraw;
   /**
    * Maximum total annualized cost the budget can fund. A hard ceiling like
    * the resource ceilings — an arrangement whose annualized cost exceeds it is
    * infeasible. Defaults to the status-quo cost (so the current programs exactly
    * fit today's budget); lower it to model funding going down, which can force
-   * integration to fit within the reduced envelope.
+   * integration to fit within the reduced envelope. Zero means no limit set.
    */
   fundingCeiling: number;
   /** One-time transition cost is spread over these years in the annualized objective (spec §4). */
@@ -308,4 +311,47 @@ export function createExampleScenario(): Scenario {
   };
 
   return { period: DEFAULT_PERIOD, programs, categories, constraints };
+}
+
+// --- blank template ----------------------------------------------------------
+
+/**
+ * A clean starting point: two programs with their default names and one empty
+ * component, so the setup table shows its shape. Every figure is zero, and a
+ * zero limit means "no limit set" (see cost-engine), so nothing is ruled out
+ * until the user enters their own limits.
+ */
+export function createBlankScenario(period: Period = DEFAULT_PERIOD): Scenario {
+  const programs: Program[] = [
+    { id: "prog-1", name: "Program 1" },
+    { id: "prog-2", name: "Program 2" },
+  ];
+  const perProgram: Record<ProgramId, ProgramEntry> = {};
+  for (const program of programs) {
+    perProgram[program.id] = { standaloneCost: 0, resourceDraw: zeroDraw() };
+  }
+  const categories: Category[] = [
+    {
+      id: "cat-1",
+      name: "New category",
+      canIntegrate: true,
+      plannedIntegration: false,
+      governmentFunded: false,
+      perProgram,
+      integratedCost: 0,
+      transitionCost: 0,
+      integratedResourceDraw: zeroDraw(),
+    },
+  ];
+  return {
+    period,
+    programs,
+    categories,
+    constraints: {
+      resourceCeilings: zeroDraw(),
+      fundingCeiling: 0,
+      amortizationYears: 5,
+      horizonYears: 5,
+    },
+  };
 }

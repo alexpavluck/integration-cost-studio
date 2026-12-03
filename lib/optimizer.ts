@@ -267,6 +267,16 @@ export function comparePlanToBest(
     return { userPlan, best: null, add: [], drop: [], objectiveDelta: 0 };
   }
 
+  // A feasible plan that ties the optimum needs no changes. Without this, an
+  // empty template (every figure 0) told the user to merge components that
+  // gain nothing, just because the tie broke towards merging.
+  if (
+    userPlan.result.feasible &&
+    objectiveValue(best.result, objective) >= objectiveValue(userPlan.result, objective)
+  ) {
+    return { userPlan, best: userPlan, add: [], drop: [], objectiveDelta: 0 };
+  }
+
   const baselineAnnual = baselineAnnualCost(scenario);
   const planned = new Set(userPlan.mergedCategoryIds);
   const chosen = new Set(best.mergedCategoryIds);

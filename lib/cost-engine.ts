@@ -140,14 +140,15 @@ export function evaluateSelection(
     const id = resource.id as ResourceTypeId;
     const used = programResourceUsage[id];
     const ceiling = constraints.resourceCeilings[id];
-    if (used > ceiling) {
+    // A zero ceiling means no limit has been entered yet (e.g. a blank template).
+    if (ceiling > 0 && used > ceiling) {
       violations.push(
         `${resource.ceilingLabel}: ${Math.round(used).toLocaleString()} used exceeds ${Math.round(ceiling).toLocaleString()} available`,
       );
     }
   }
 
-  if (programAnnualizedCost > constraints.fundingCeiling) {
+  if (constraints.fundingCeiling > 0 && programAnnualizedCost > constraints.fundingCeiling) {
     violations.push(
       `Total funding: ${money(programAnnualizedCost)} needed exceeds ${money(constraints.fundingCeiling)} available`,
     );

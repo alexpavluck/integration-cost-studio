@@ -29,7 +29,8 @@ export function ConstraintSetup({
   const t = periodTerms(scenario.period);
   const funding = constraints.fundingCeiling;
   const fundingUtil = funding > 0 ? statusQuoCost / funding : 0;
-  const fundingOver = statusQuoCost > funding;
+  // A zero limit is "not set yet" and constrains nothing (see cost-engine).
+  const fundingOver = funding > 0 && statusQuoCost > funding;
 
   return (
     <section className="card" aria-labelledby="ceilings-title">
@@ -59,7 +60,9 @@ export function ConstraintSetup({
               <div className={`usage-fill${fundingOver ? " over" : ""}`} style={{ width: `${Math.min(100, fundingUtil * 100)}%` }} />
             </div>
             <div className={`usage-note${fundingOver ? " over" : ""}`}>
-              Status quo {money(statusQuoCost)} ({pct(fundingUtil)}) · leanest {money(leanestCost)}
+              {funding > 0
+                ? `Status quo ${money(statusQuoCost)} (${pct(fundingUtil)}) · leanest ${money(leanestCost)}`
+                : `No limit set · status quo ${money(statusQuoCost)} · leanest ${money(leanestCost)}`}
               {fundingOver ? " · over budget" : ""}
             </div>
           </div>
@@ -69,7 +72,7 @@ export function ConstraintSetup({
             const used = baselineUsage[resource.id];
             const leanest = leanestUsage[resource.id];
             const utilization = ceiling > 0 ? used / ceiling : 0;
-            const over = used > ceiling;
+            const over = ceiling > 0 && used > ceiling;
             return (
               <div className="ceiling-row" key={resource.id}>
                 <div className="ceiling-label">
@@ -86,7 +89,9 @@ export function ConstraintSetup({
                   <div className={`usage-fill${over ? " over" : ""}`} style={{ width: `${Math.min(100, utilization * 100)}%` }} />
                 </div>
                 <div className={`usage-note${over ? " over" : ""}`}>
-                  Status quo {Math.round(used).toLocaleString()} ({pct(utilization)}) · leanest {Math.round(leanest).toLocaleString()}
+                  {ceiling > 0
+                    ? `Status quo ${Math.round(used).toLocaleString()} (${pct(utilization)}) · leanest ${Math.round(leanest).toLocaleString()}`
+                    : `No limit set · status quo ${Math.round(used).toLocaleString()} · leanest ${Math.round(leanest).toLocaleString()}`}
                   {over ? " · over ceiling" : ""}
                 </div>
               </div>
@@ -96,7 +101,8 @@ export function ConstraintSetup({
         <p className="ceiling-foot">
           Funding defaults to the current total program cost. Lower it to model a
           budget cut — the status quo then breaks the ceiling and only
-          integration options that fit the reduced envelope survive.
+          integration options that fit the reduced envelope survive. A limit of 0
+          means no limit is set.
         </p>
     </section>
   );

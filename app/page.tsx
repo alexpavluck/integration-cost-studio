@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { createExampleScenario, type Scenario } from "../lib/model.ts";
+import { createBlankScenario, createExampleScenario, type Scenario } from "../lib/model.ts";
 import { comparePlanToBest, runStage1, type Objective } from "../lib/optimizer.ts";
 import { runStage2 } from "../lib/robustness.ts";
 import { buildShareUrl, readStateFromHash } from "../lib/share.ts";
@@ -59,6 +59,15 @@ export default function Home() {
     window.history.replaceState(null, "", window.location.pathname);
   };
 
+  // Clears every example figure but keeps the user's round/year choice.
+  const startBlank = () => {
+    setScenario(createBlankScenario(scenario.period));
+    setStep(0);
+    setSelectedFinalistId(null);
+    setObjective("cost");
+    window.history.replaceState(null, "", window.location.pathname);
+  };
+
   const copyShareLink = async () => {
     const url = buildShareUrl(
       window.location.origin,
@@ -92,6 +101,9 @@ export default function Home() {
         </div>
         <div className="topbar-actions">
           {shareMsg ? <span className="share-msg">{shareMsg}</span> : null}
+          <button className="quiet-button" onClick={startBlank} type="button">
+            Start with a blank template
+          </button>
           <button className="quiet-button" onClick={copyShareLink} type="button">
             Copy link
           </button>

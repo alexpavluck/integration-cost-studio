@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { comparePlanToBest, runStage1 } from "../lib/optimizer.ts";
-import { RESOURCE_TYPES, createExampleScenario } from "../lib/model.ts";
+import { RESOURCE_TYPES, createBlankScenario, createExampleScenario } from "../lib/model.ts";
 import { evaluateSelection } from "../lib/cost-engine.ts";
 
 test("returns an all-separate baseline and feasible merge finalists ranked by annualized cost", () => {
@@ -257,4 +257,27 @@ test("leanest reports the lowest figure any arrangement reaches", () => {
     );
   }
   assert.ok(stage1.leanest.programAnnualizedCost < allMerged.programAnnualizedCost);
+});
+
+test("the blank template keeps two default programs, clears every figure, and still runs", () => {
+  const blank = createBlankScenario("round");
+  assert.deepEqual(blank.programs.map((p) => p.name), ["Program 1", "Program 2"]);
+  assert.equal(blank.period, "round");
+  assert.equal(blank.constraints.fundingCeiling, 0);
+  for (const category of blank.categories) {
+    assert.equal(category.integratedCost, 0);
+    assert.equal(category.transitionCost, 0);
+    for (const entry of Object.values(category.perProgram)) assert.equal(entry.standaloneCost, 0);
+  }
+  const stage1 = runStage1(blank, "cost");
+  assert.equal(stage1.baseline.result.feasible, true);
+  assert.equal(stage1.infeasibleCount, 0);
+});
+
+test("a plan that ties the optimum gets no suggested changes", () => {
+  const blank = createBlankScenario();
+  const comparison = comparePlanToBest(blank, runStage1(blank, "cost"));
+  assert.equal(comparison.add.length, 0);
+  assert.equal(comparison.drop.length, 0);
+  assert.equal(comparison.objectiveDelta, 0);
 });

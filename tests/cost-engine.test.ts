@@ -180,3 +180,9 @@ test("the funding ceiling tests the program's annualized cost, not the total", (
       merged.programAnnualizedCost > scenario.constraints.fundingCeiling,
   );
 });
+
+test("a zero limit means no limit set, so it rules nothing out", () => {
+  const scenario = makeScenario({ staffCeiling: 0, fundingCeiling: 0 });
+  const baseline = evaluateSelection(scenario, new Set());
+  assert.equal(baseline.feasible, true, baseline.violations.join("; "));
+});
