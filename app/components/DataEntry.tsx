@@ -201,6 +201,7 @@ export function DataEntry({
                       </th>
                       <th scope="col">Program</th>
                       <th scope="col">Cost {t.per}</th>
+                      {category.canIntegrate ? <th scope="col">Transition (one-time)</th> : null}
                       {RESOURCE_TYPES.map((resource) => (
                         <th scope="col" key={resource.id}>
                           {resource.label}
@@ -229,6 +230,11 @@ export function DataEntry({
                               onChange={(value) => setScenario(updateEntry(scenario, category.id, program.id, { standaloneCost: value }))}
                             />
                           </td>
+                          {category.canIntegrate ? (
+                            <td className="not-applicable" aria-label="No transition cost for a vertical program">
+                              —
+                            </td>
+                          ) : null}
                           {RESOURCE_TYPES.map((resource) => (
                             <td key={resource.id}>
                               <NumberInput
@@ -250,10 +256,6 @@ export function DataEntry({
                         </th>
                         <th scope="row">
                           Shared instance
-                          <small className="derived-range">
-                            tested {money(costRange(category.integratedCost).low)}–
-                            {money(costRange(category.integratedCost).high)}
-                          </small>
                         </th>
                         <td>
                           <NumberInput
@@ -265,6 +267,25 @@ export function DataEntry({
                               setScenario(updateCategory(scenario, category.id, { integratedCost: value }))
                             }
                           />
+                          <small className="derived-range">
+                            tested {money(costRange(category.integratedCost).low)}–
+                            {money(costRange(category.integratedCost).high)}
+                          </small>
+                        </td>
+                        <td>
+                          <NumberInput
+                            ariaLabel={`Transition cost for ${category.name}`}
+                            prefix="$"
+                            step={1000}
+                            value={category.transitionCost}
+                            onChange={(value) =>
+                              setScenario(updateCategory(scenario, category.id, { transitionCost: value }))
+                            }
+                          />
+                          <small className="derived-range">
+                            tested {money(costRange(category.transitionCost).low)}–
+                            {money(costRange(category.transitionCost).high)}
+                          </small>
                         </td>
                         {RESOURCE_TYPES.map((resource) => (
                           <td key={resource.id}>
@@ -304,22 +325,6 @@ export function DataEntry({
                         program&rsquo;s books as a saving but becomes a country liability.
                       </small>
                     </span>
-                  </label>
-                  <label className="transition-field">
-                    <span className="range-field-label">Transition cost (one-time)</span>
-                    <NumberInput
-                      ariaLabel={`Transition cost for ${category.name}`}
-                      prefix="$"
-                      step={1000}
-                      value={category.transitionCost}
-                      onChange={(value) =>
-                        setScenario(updateCategory(scenario, category.id, { transitionCost: value }))
-                      }
-                    />
-                    <small className="derived-range">
-                      tested {money(costRange(category.transitionCost).low)}–
-                      {money(costRange(category.transitionCost).high)}
-                    </small>
                   </label>
                 </div>
               ) : (
