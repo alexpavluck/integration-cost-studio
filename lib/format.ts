@@ -1,3 +1,5 @@
+import { periodTerms, type PeriodTerms } from "./period.ts";
+
 // Presentation helpers shared across the screens. Costs are entered, stored and
 // displayed as actual values; very large figures collapse to $m for readability.
 
@@ -19,14 +21,17 @@ export function pct(fraction: number): string {
   return `${Math.round(fraction * 100)}%`;
 }
 
-export function paybackLabel(years: number | null): string {
-  if (years === null) return "No payback";
-  if (years <= 0) return "Immediate";
-  // These are once-a-year activities, so savings are only realized at the end of
-  // each annual cycle — payback can never land part-way through a year. Round up
-  // to the next whole year rather than showing misleading months.
-  const wholeYears = Math.ceil(years);
-  return `${wholeYears} year${wholeYears === 1 ? "" : "s"}`;
+export function paybackLabel(
+  periods: number | null,
+  terms: PeriodTerms = periodTerms("year"),
+): string {
+  if (periods === null) return "No payback";
+  if (periods <= 0) return "Immediate";
+  // These are once-a-period activities (a round, or a year), so savings are only
+  // realized at the end of each cycle — payback can never land part-way through
+  // one. Round up to the next whole period rather than showing a fraction.
+  const whole = Math.ceil(periods);
+  return `${whole} ${whole === 1 ? terms.noun : terms.plural}`;
 }
 
 /**

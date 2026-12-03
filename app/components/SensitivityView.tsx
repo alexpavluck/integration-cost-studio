@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { money, paybackLabel, pct, signedMoney } from "../../lib/format.ts";
 import type { GridCell, Stage2Output } from "../../lib/robustness.ts";
+import { countOf, type PeriodTerms } from "../../lib/period.ts";
 
 const TEAL = "9, 108, 103";
 const WARN = "155, 72, 42";
@@ -17,8 +18,10 @@ export function SensitivityView({
   stage2,
   selectedFinalistId,
   onSelectFinalist,
+  terms: t,
 }: {
   stage2: Stage2Output;
+  terms: PeriodTerms;
   selectedFinalistId: string | null;
   onSelectFinalist: (id: string) => void;
 }) {
@@ -63,7 +66,7 @@ export function SensitivityView({
         <p className="screen-lead">
           Every cost below is an estimate, so each cell re-solves this option with
           its costs shifted along the low-to-high range you entered. Green cells
-          still save money over {stage2.horizonYears} years; red cells lose it. An
+          still save money over {countOf(stage2.horizonYears, t)}; red cells lose it. An
           option that stays green everywhere is a safe bet; one that is green only
           near the middle depends on your estimates being right.
         </p>
@@ -124,7 +127,7 @@ export function SensitivityView({
             <SummaryRow label="At your best estimates" value={signedMoney(selected.summary.centerNetSavings)} tone={selected.summary.centerNetSavings >= 0 ? "pos" : "neg"} />
             <SummaryRow label="Worst scenario" value={signedMoney(selected.summary.worstNetSavings)} tone={selected.summary.worstNetSavings >= 0 ? "pos" : "neg"} />
             <SummaryRow label="Best scenario" value={signedMoney(selected.summary.bestNetSavings)} tone="pos" />
-            <SummaryRow label="Slowest payback" value={paybackLabel(selected.summary.worstPaybackYears)} tone="neutral" />
+            <SummaryRow label="Slowest payback" value={paybackLabel(selected.summary.worstPaybackYears, t)} tone="neutral" />
             <SummaryRow
               label="Worst shortfall vs. the best option"
               value={money(selected.worstShortfall.amount)}
@@ -168,15 +171,15 @@ export function SensitivityView({
                 </p>
                 <dl className="inspector-working">
                   <div>
-                    <dt>Total annual cost, this scenario</dt>
-                    <dd>{money(activeCell.annualCost)}/yr</dd>
+                    <dt>Total {t.adj} cost, this scenario</dt>
+                    <dd>{money(activeCell.annualCost)}{t.per}</dd>
                   </div>
                   <div>
-                    <dt>Annual saving vs. all separate</dt>
-                    <dd>{signedMoney(stage2.baselineAnnualCost - activeCell.annualCost)}/yr</dd>
+                    <dt>{t.Adj} saving vs. all separate</dt>
+                    <dd>{signedMoney(stage2.baselineAnnualCost - activeCell.annualCost)}{t.per}</dd>
                   </div>
                   <div>
-                    <dt>Over {stage2.horizonYears} years</dt>
+                    <dt>Over {countOf(stage2.horizonYears, t)}</dt>
                     <dd>
                       {signedMoney(
                         (stage2.baselineAnnualCost - activeCell.annualCost) * stage2.horizonYears,
@@ -188,14 +191,14 @@ export function SensitivityView({
                     <dd>{signedMoney(-activeCell.transitionCost)}</dd>
                   </div>
                   <div className="inspector-total">
-                    <dt>Net over {stage2.horizonYears} years</dt>
+                    <dt>Net over {countOf(stage2.horizonYears, t)}</dt>
                     <dd className={activeCell.netSavings >= 0 ? "pos" : "neg"}>
                       {signedMoney(activeCell.netSavings)}
                     </dd>
                   </div>
                 </dl>
                 <p className="inspector-payback">
-                  Payback in this scenario: <strong>{paybackLabel(activeCell.paybackYears)}</strong>
+                  Payback in this scenario: <strong>{paybackLabel(activeCell.paybackYears, t)}</strong>
                 </p>
               </>
             ) : (

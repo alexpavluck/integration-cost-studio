@@ -2,6 +2,7 @@
 
 import { RESOURCE_TYPES, type ResourceDraw, type Scenario } from "../../lib/model.ts";
 import { money, pct } from "../../lib/format.ts";
+import { periodTerms } from "../../lib/period.ts";
 import { updateCeiling, updateConstraints } from "../../lib/scenario-edits.ts";
 import { NumberInput } from "./ui.tsx";
 
@@ -25,6 +26,7 @@ export function ConstraintSetup({
   leanestCost: number;
 }) {
   const { constraints } = scenario;
+  const t = periodTerms(scenario.period);
   const funding = constraints.fundingCeiling;
   const fundingUtil = funding > 0 ? statusQuoCost / funding : 0;
   const fundingOver = statusQuoCost > funding;
@@ -39,11 +41,11 @@ export function ConstraintSetup({
         <div className="ceiling-grid">
           <div className="ceiling-row funding-row">
             <div className="ceiling-label">
-              <strong>Total funding</strong>
-              <span>per year available</span>
+              <strong>Total funding {t.by}</strong>
+              <span>available {t.perWord}</span>
             </div>
             <NumberInput
-              ariaLabel="Total funding ceiling per year"
+              ariaLabel={`Total funding ceiling ${t.perWord}`}
               prefix="$"
               step={50}
               value={funding}
@@ -71,16 +73,16 @@ export function ConstraintSetup({
             return (
               <div className="ceiling-row" key={resource.id}>
                 <div className="ceiling-label">
-                  <strong>{resource.label}</strong>
-                  <span>{resource.unit}</span>
+                  <strong>{resource.ceilingLabel}</strong>
+                  <span>{resource.unit} {t.perWord}</span>
                 </div>
                 <NumberInput
-                  ariaLabel={`Ceiling for ${resource.label}`}
+                  ariaLabel={`Ceiling for ${resource.ceilingLabel}`}
                   step={50}
                   value={ceiling}
                   onChange={(value) => setScenario(updateCeiling(scenario, resource.id, value))}
                 />
-                <div className="usage-bar" role="img" aria-label={`Status quo uses ${pct(utilization)} of ${resource.label} capacity`}>
+                <div className="usage-bar" role="img" aria-label={`Status quo uses ${pct(utilization)} of ${resource.ceilingLabel}`}>
                   <div className={`usage-fill${over ? " over" : ""}`} style={{ width: `${Math.min(100, utilization * 100)}%` }} />
                 </div>
                 <div className={`usage-note${over ? " over" : ""}`}>

@@ -5,6 +5,7 @@
 
 import type { Scenario } from "./model.ts";
 import type { Objective } from "./optimizer.ts";
+import { PERIODS } from "./period.ts";
 
 export type SharedState = { v: 2; scenario: Scenario; objective: Objective };
 
@@ -52,6 +53,10 @@ export function decodeState(encoded: string): SharedState | null {
       objective: parsed.objective,
       scenario: {
         ...parsed.scenario,
+        // Links made before v2 carry no period; they were always per year.
+        period: PERIODS.some((p) => p.id === parsed.scenario.period)
+          ? parsed.scenario.period
+          : "year",
         categories: parsed.scenario.categories.map(migrateCategory),
       },
     } as SharedState;

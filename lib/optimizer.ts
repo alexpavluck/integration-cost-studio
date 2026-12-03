@@ -32,9 +32,9 @@ import {
  */
 export const OBJECTIVES = [
   { id: "cost", label: "Cost", unit: "$ annualized" },
-  { id: "staffHours", label: "Staff-hours", unit: "hrs/yr" },
-  { id: "vehicleDays", label: "Vehicle-days", unit: "veh-days/yr" },
-  { id: "fieldDays", label: "Field-days", unit: "field-days/yr" },
+  { id: "staffHours", label: "Number of people", unit: "people" },
+  { id: "vehicleDays", label: "Number of vehicles", unit: "vehicles" },
+  { id: "fieldDays", label: "Number of days", unit: "days" },
 ] as const;
 
 export type Objective = (typeof OBJECTIVES)[number]["id"];

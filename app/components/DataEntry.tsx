@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { RESOURCE_TYPES, type Scenario } from "../../lib/model.ts";
 import type { PlanComparison } from "../../lib/optimizer.ts";
 import { money } from "../../lib/format.ts";
+import { PERIODS, periodTerms } from "../../lib/period.ts";
 import {
   addCategory,
   addProgram,
@@ -13,6 +14,7 @@ import {
   updateEntry,
   updateEntryResource,
   updateIntegratedResource,
+  updatePeriod,
   updateProgram,
   updateRange,
 } from "../../lib/scenario-edits.ts";
@@ -36,6 +38,7 @@ export function DataEntry({
   middleSlot?: ReactNode;
 }) {
   const { programs, categories } = scenario;
+  const t = periodTerms(scenario.period);
   const wouldAdd = new Set(comparison.add.map((change) => change.id));
   const wouldDrop = new Set(comparison.drop.map((change) => change.id));
 
@@ -80,6 +83,32 @@ export function DataEntry({
               ) : null}
             </div>
           ))}
+        </div>
+      </section>
+
+      <section className="card period-card" aria-labelledby="period-title">
+        <div className="card-head">
+          <h3 id="period-title">Integration timing</h3>
+          <span className="card-hint">
+            Every cost, resource and limit below is entered {t.perWord}
+          </span>
+        </div>
+        <div className="objective-toggle period-toggle" role="radiogroup" aria-labelledby="period-title">
+          {PERIODS.map((p) => {
+            const active = (scenario.period ?? "year") === p.id;
+            return (
+              <button
+                key={p.id}
+                type="button"
+                role="radio"
+                aria-checked={active}
+                className={active ? "active" : ""}
+                onClick={() => setScenario(updatePeriod(scenario, p.id))}
+              >
+                {p.label}
+              </button>
+            );
+          })}
         </div>
       </section>
 
@@ -164,7 +193,7 @@ export function DataEntry({
                   <thead>
                     <tr>
                       <th scope="col">Program</th>
-                      <th scope="col">Standalone $/yr</th>
+                      <th scope="col">Standalone ${t.per}</th>
                       {RESOURCE_TYPES.map((resource) => (
                         <th scope="col" key={resource.id}>
                           {resource.label}
@@ -208,7 +237,7 @@ export function DataEntry({
                 <div className="merged-estimates">
                   <p className="merged-lead">
                     If merged into one shared instance (combined standalone today:{" "}
-                    <strong>{money(combinedStandalone)}/yr</strong>). Enter these
+                    <strong>{money(combinedStandalone)}{t.per}</strong>). Enter these
                     as ranges — the point estimate drives shortlisting, the
                     low/high bound the robustness sweep.
                   </p>
@@ -230,7 +259,7 @@ export function DataEntry({
                   </label>
                   <div className="range-row">
                     <RangeField
-                      label="Integrated cost $/yr"
+                      label={`Integrated cost $${t.per}`}
                       category={category.id}
                       rangeKey="integratedCost"
                       values={category.integratedCost}

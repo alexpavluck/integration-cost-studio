@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { money, paybackLabel, pct, signedMoney } from "../../lib/format.ts";
 import type { Scenario } from "../../lib/model.ts";
+import { countOf, periodTerms } from "../../lib/period.ts";
 import type { BundleRobustness, Stage2Output } from "../../lib/robustness.ts";
 import { AttributeMap } from "./AttributeMap.tsx";
 
@@ -22,6 +23,7 @@ export function DecisionView({
   stage2: Stage2Output;
   scenario: Scenario;
 }) {
+  const t = periodTerms(scenario.period);
   const pointId = stage2.pointEstimateBundleId;
   const robustId = stage2.recommendedBundleId;
   const divergent = pointId !== robustId || pointId !== stage2.maximinBundleId;
@@ -57,7 +59,7 @@ export function DecisionView({
             Positive in <strong>{pct(recommended.summary.sharePositive)}</strong> of
             tested cost scenarios. Even in the worst case it nets{" "}
             <strong>{signedMoney(recommended.summary.worstNetSavings)}</strong> over{" "}
-            {stage2.horizonYears} years, and at the central estimate{" "}
+            {countOf(stage2.horizonYears, t)}, and at the central estimate{" "}
             <strong>{signedMoney(recommended.summary.centerNetSavings)}</strong>.
             {robustId !== pointId
               ? " A cheaper-on-paper option exists but carries more downside risk."
@@ -66,10 +68,10 @@ export function DecisionView({
           {recommended.bundle.countryLiability > 0 ? (
             <p className="rec-country">
               Watch-out: the program books{" "}
-              {signedMoney(recommended.bundle.programSavingsVsBaseline)}/yr, but{" "}
-              <strong>{money(recommended.bundle.countryLiability)}/yr</strong> of that is
-              shifted onto the country / health system — the true annual efficiency is only{" "}
-              <strong>{signedMoney(recommended.bundle.annualSavingsVsBaseline)}/yr</strong>.
+              {signedMoney(recommended.bundle.programSavingsVsBaseline)}{t.per}, but{" "}
+              <strong>{money(recommended.bundle.countryLiability)}{t.per}</strong> of that is
+              shifted onto the country / health system — the true {t.adj} efficiency is only{" "}
+              <strong>{signedMoney(recommended.bundle.annualSavingsVsBaseline)}{t.per}</strong>.
             </p>
           ) : null}
         </div>
@@ -110,16 +112,16 @@ export function DecisionView({
               </div>
               <div className="verdict-line">
                 <span>Payback</span>
-                <strong>{paybackLabel(entry.summary.worstPaybackYears)} worst case</strong>
+                <strong>{paybackLabel(entry.summary.worstPaybackYears, t)} worst case</strong>
               </div>
               {entry.bundle.countryLiability > 0 ? (
                 <div className="verdict-line country">
                   <span>Shifts to country</span>
-                  <strong>{money(entry.bundle.countryLiability)}/yr</strong>
+                  <strong>{money(entry.bundle.countryLiability)}{t.per}</strong>
                 </div>
               ) : null}
               <div className="verdict-range">
-                Net over {stage2.horizonYears}y: {signedMoney(entry.summary.worstNetSavings)} to{" "}
+                Net over {countOf(stage2.horizonYears, t)}: {signedMoney(entry.summary.worstNetSavings)} to{" "}
                 {signedMoney(entry.summary.bestNetSavings)}
                 {entry.bundle.id === pointId ? " · cheapest on paper" : ""}
               </div>

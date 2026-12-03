@@ -1814,3 +1814,8 @@ footer p {
   color: var(--muted);
   font-weight: 600;
 }
+
+/* Round / year basis toggle on the setup screen. */
+.period-toggle {
+  align-self: flex-start;
+}

@@ -9,6 +9,7 @@ import {
   type Stage1Output,
 } from "../../lib/optimizer.ts";
 import { RESOURCE_TYPES, type Scenario } from "../../lib/model.ts";
+import { periodTerms, type PeriodTerms } from "../../lib/period.ts";
 import { PaybackChart } from "./PaybackChart.tsx";
 
 export function Stage1Results({
@@ -39,6 +40,7 @@ export function Stage1Results({
     scenario.categories.find((c) => c.id === id)?.name ?? id;
   const objectiveLabel =
     OBJECTIVES.find((o) => o.id === objective)?.label ?? "Cost";
+  const t = periodTerms(scenario.period);
 
   return (
     <div className="screen">
@@ -77,7 +79,7 @@ export function Stage1Results({
       <div className="baseline-strip">
         <div>
           <span className="strip-label">Status quo · all separate</span>
-          <strong>{money(stage1.baseline.result.annualCost)}/yr</strong>
+          <strong>{money(stage1.baseline.result.annualCost)}{t.per}</strong>
         </div>
         {!stage1.baseline.result.feasible ? (
           <span className="warn-pill">Status quo breaches a constraint</span>
@@ -140,6 +142,7 @@ export function Stage1Results({
             objective={objective}
             objectiveLabel={objectiveLabel}
             nameOf={nameOf}
+            terms={t}
             isSelected={bundle.id === activeFinalistId}
             onSelect={() => onSelectFinalist(bundle.id)}
           />
@@ -151,6 +154,7 @@ export function Stage1Results({
           bundle={selectedBundle}
           baselineAnnualCost={stage1.baseline.result.annualCost}
           horizonYears={scenario.constraints.horizonYears}
+          terms={t}
         />
       ) : null}
     </div>
@@ -164,6 +168,7 @@ function FinalistCard({
   objective,
   objectiveLabel,
   nameOf,
+  terms: t,
   isSelected,
   onSelect,
 }: {
@@ -173,6 +178,7 @@ function FinalistCard({
   objective: Objective;
   objectiveLabel: string;
   nameOf: (id: string) => string;
+  terms: PeriodTerms;
   isSelected: boolean;
   onSelect: () => void;
 }) {
@@ -211,18 +217,18 @@ function FinalistCard({
       </div>
       <div className="finalist-metrics">
         <div className={objective === "cost" ? "objective-metric" : undefined}>
-          <small>Annualized cost</small>
+          <small>{t.Amortized} cost</small>
           <strong>{money(bundle.result.programAnnualizedCost)}</strong>
         </div>
         <div>
-          <small>Annual savings</small>
+          <small>{t.Adj} savings</small>
           <strong className={bundle.annualSavingsVsBaseline >= 0 ? "pos" : "neg"}>
             {signedMoney(bundle.annualSavingsVsBaseline)}
           </strong>
         </div>
         <div>
           <small>Payback</small>
-          <strong>{paybackLabel(bundle.paybackYears)}</strong>
+          <strong>{paybackLabel(bundle.paybackYears, t)}</strong>
         </div>
         <div>
           <small>Net over horizon</small>
@@ -246,16 +252,16 @@ function FinalistCard({
 
       <div className="funding-split">
         <span>
-          Program <strong>{money(bundle.result.programAnnualCost)}/yr</strong>
+          Program <strong>{money(bundle.result.programAnnualCost)}{t.per}</strong>
         </span>
         <span className={bundle.countryLiability > 0 ? "country" : undefined}>
-          Country <strong>{money(bundle.result.countryAnnualCost)}/yr</strong>
+          Country <strong>{money(bundle.result.countryAnnualCost)}{t.per}</strong>
         </span>
       </div>
       {bundle.countryLiability > 0 ? (
         <p className="country-note">
           Program books {signedMoney(bundle.programSavingsVsBaseline)}, but{" "}
-          {money(bundle.countryLiability)}/yr of that is shifted to the country —
+          {money(bundle.countryLiability)}{t.per} of that is shifted to the country —
           real saving is {signedMoney(bundle.annualSavingsVsBaseline)}.
         </p>
       ) : null}

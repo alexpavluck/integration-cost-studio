@@ -138,7 +138,7 @@ test("resource ceiling is a hard constraint; merging reduces usage and can resto
   const scenario = makeScenario({ staffCeiling: 20 });
   const baseline = evaluateSelection(scenario, new Set());
   assert.equal(baseline.feasible, false); // 27 > 20
-  assert.match(baseline.violations.join(" "), /Staff-hours/);
+  assert.match(baseline.violations.join(" "), /Number of people/);
 
   // Merging A drops its two standalone instances (18) to one shared (14):
   // 14 + 9 = 23 — still over 20, so still infeasible here.

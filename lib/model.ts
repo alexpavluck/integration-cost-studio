@@ -6,15 +6,25 @@
 // A category can either stay standalone (each program keeps its own instance) or
 // merge into a single shared instance across all programs.
 
+import { DEFAULT_PERIOD, type Period } from "./period.ts";
+
 /**
  * Resource types are a fixed, known set so the data-entry UI can show one column
  * per type. "Multiple resource types, not just one number" (spec §1) without
  * making every draw an open-ended map the UI can't lay out.
  */
+// `label` heads the data-entry columns (what one instance uses); `ceilingLabel`
+// names the capacity limit (what is available). The ids are kept from v1 so
+// existing share links still load.
 export const RESOURCE_TYPES = [
-  { id: "staffHours", label: "Staff-hours", unit: "hrs/yr" },
-  { id: "vehicleDays", label: "Vehicle-days", unit: "veh-days/yr" },
-  { id: "fieldDays", label: "Field-days", unit: "field-days/yr" },
+  { id: "staffHours", label: "Number of people", ceilingLabel: "Number of people", unit: "people" },
+  { id: "vehicleDays", label: "Number of vehicles", ceilingLabel: "Number of vehicles", unit: "vehicles" },
+  {
+    id: "fieldDays",
+    label: "Number of days",
+    ceilingLabel: "Number of days available for this activity",
+    unit: "days",
+  },
 ] as const;
 
 export type ResourceTypeId = (typeof RESOURCE_TYPES)[number]["id"];
@@ -92,6 +102,11 @@ export type Constraints = {
 };
 
 export type Scenario = {
+  /**
+   * Whether every figure is per campaign round or per year. Labels only — see
+   * lib/period.ts. Optional so links made before v2 still load (as "year").
+   */
+  period?: Period;
   programs: Program[];
   categories: Category[];
   constraints: Constraints;
@@ -264,7 +279,7 @@ export function createExampleScenario(): Scenario {
   );
 
   const constraints: Constraints = {
-    // Field-days bites: the status quo draws 551 against a ceiling of 540, so
+    // Days available bites: the status quo draws 551 against a ceiling of 540, so
     // doing nothing is not an option and some arrangements are ruled out.
     resourceCeilings: { staffHours: 3500, vehicleDays: 600, fieldDays: 540 },
     fundingCeiling: statusQuoCost,
@@ -272,5 +287,5 @@ export function createExampleScenario(): Scenario {
     horizonYears: 5,
   };
 
-  return { programs, categories, constraints };
+  return { period: DEFAULT_PERIOD, programs, categories, constraints };
 }

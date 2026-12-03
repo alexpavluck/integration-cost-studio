@@ -7,6 +7,7 @@
 // stays per-program. Mirrors the standard vertical-vs-integrated attribute map.
 
 import { money } from "../../lib/format.ts";
+import { periodTerms } from "../../lib/period.ts";
 import type { Category, Scenario } from "../../lib/model.ts";
 import type { Bundle } from "../../lib/optimizer.ts";
 
@@ -54,6 +55,7 @@ export function AttributeMap({
   bundle: Bundle;
 }) {
   const { programs, categories } = scenario;
+  const t = periodTerms(scenario.period);
   const merged = new Set(bundle.mergedCategoryIds);
   const numberOf = new Map(categories.map((c, i) => [c.id, i + 1]));
 
@@ -101,7 +103,7 @@ export function AttributeMap({
       <section className="attr-panel">
         <div className="attr-panel-head">
           <h4>Independent — status quo</h4>
-          <span>{money(standaloneTotal)}/yr</span>
+          <span>{money(standaloneTotal)}{t.per}</span>
         </div>
         {programs.map((p, i) => (
           <div className="attr-program" key={p.id}>
@@ -122,7 +124,7 @@ export function AttributeMap({
         <div className="attr-panel-head">
           <h4>Integrated — {bundle.label}</h4>
           <span>
-            {money(bundle.result.annualCost)}/yr
+            {money(bundle.result.annualCost)}{t.per}
             <small className="attr-split">
               {" "}· program {money(bundle.result.programAnnualCost)} · country{" "}
               {money(bundle.result.countryAnnualCost)}

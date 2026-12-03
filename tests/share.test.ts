@@ -86,3 +86,12 @@ test("a v2 link round-trips both flags independently", () => {
     scenario.categories.map((c) => [c.canIntegrate, c.plannedIntegration]),
   );
 });
+
+test("the round/year basis round-trips, and a link without one reads as per year", () => {
+  const scenario = createExampleScenario();
+  const byRound = decodeState(encodeState({ v: 2, objective: "cost", scenario: { ...scenario, period: "round" } }));
+  assert.equal(byRound?.scenario.period, "round");
+  const { period: _omitted, ...legacy } = scenario;
+  const old = decodeState(encodeState({ v: 2, objective: "cost", scenario: legacy }));
+  assert.equal(old?.scenario.period, "year");
+});

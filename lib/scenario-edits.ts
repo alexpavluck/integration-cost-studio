@@ -13,6 +13,7 @@ import {
   type ResourceTypeId,
   type Scenario,
 } from "./model.ts";
+import type { Period } from "./period.ts";
 
 type RangeKey = "integratedCost" | "transitionCost";
 
@@ -44,6 +45,10 @@ export function updateProgram(
       program.id === programId ? { ...program, ...patch } : program,
     ),
   };
+}
+
+export function updatePeriod(scenario: Scenario, period: Period): Scenario {
+  return { ...scenario, period };
 }
 
 export function updateConstraints(

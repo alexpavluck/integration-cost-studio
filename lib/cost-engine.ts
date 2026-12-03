@@ -142,7 +142,7 @@ export function evaluateSelection(
     const ceiling = constraints.resourceCeilings[id];
     if (used > ceiling) {
       violations.push(
-        `${resource.label}: ${Math.round(used)} used exceeds ${Math.round(ceiling)} available`,
+        `${resource.ceilingLabel}: ${Math.round(used)} used exceeds ${Math.round(ceiling)} available`,
       );
     }
   }

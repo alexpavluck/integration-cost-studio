@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { money, paybackLabel, signedMoney } from "../lib/format.ts";
+import { countOf, periodTerms } from "../lib/period.ts";
 
 test("payback is expressed in whole years, rounded up", () => {
   // Annual activities only realize savings at each year-end, so payback can
@@ -29,4 +30,13 @@ test("compact collapses to $m only at a million", () => {
 test("signedMoney keeps a true minus sign", () => {
   assert.equal(signedMoney(180000), "+$180,000");
   assert.equal(signedMoney(-40000), "−$40,000");
+});
+
+test("payback reads in the scenario's period: rounds or years", () => {
+  const round = periodTerms("round");
+  assert.equal(paybackLabel(1.2, round), "2 rounds");
+  assert.equal(paybackLabel(0.5, round), "1 round");
+  assert.equal(paybackLabel(2.5), "3 years");
+  assert.equal(countOf(5, periodTerms("year")), "5 years");
+  assert.equal(periodTerms(undefined).per, "/yr");
 });

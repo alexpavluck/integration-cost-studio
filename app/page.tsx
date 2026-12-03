@@ -6,6 +6,7 @@ import { comparePlanToBest, runStage1, type Objective } from "../lib/optimizer.t
 import { runStage2 } from "../lib/robustness.ts";
 import { buildShareUrl, readStateFromHash } from "../lib/share.ts";
 import { setPlannedIntegration } from "../lib/scenario-edits.ts";
+import { periodTerms } from "../lib/period.ts";
 import { DataEntry } from "./components/DataEntry.tsx";
 import { ConstraintSetup } from "./components/ConstraintSetup.tsx";
 import { Stage1Results } from "./components/Stage1Results.tsx";
@@ -146,6 +147,7 @@ export default function Home() {
             />
             <SensitivityView
               stage2={stage2}
+              terms={periodTerms(scenario.period)}
               selectedFinalistId={selectedFinalistId}
               onSelectFinalist={setSelectedFinalistId}
             />
