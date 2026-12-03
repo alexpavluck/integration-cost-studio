@@ -209,7 +209,7 @@ export function DataEntry({
                       ))}
                     </tr>
                   </thead>
-                  <tbody className="vertical-group">
+                  <tbody className="separate-group">
                     {programs.map((program, index) => {
                       const entry = category.perProgram[program.id];
                       if (!entry) return null;
@@ -217,7 +217,7 @@ export function DataEntry({
                         <tr key={program.id}>
                           {index === 0 ? (
                             <th scope="rowgroup" rowSpan={programs.length} className="group-label">
-                              Vertical
+                              Separate
                             </th>
                           ) : null}
                           <th scope="row">{program.name}</th>
@@ -231,7 +231,7 @@ export function DataEntry({
                             />
                           </td>
                           {category.canIntegrate ? (
-                            <td className="not-applicable" aria-label="No transition cost for a vertical program">
+                            <td className="not-applicable" aria-label="No transition cost when kept separate">
                               —
                             </td>
                           ) : null}
@@ -305,7 +305,7 @@ export function DataEntry({
               {category.canIntegrate ? (
                 <div className="merged-estimates">
                   <p className="merged-lead">
-                    Vertical cost today: <strong>{money(combinedStandalone)}{t.per}</strong>{" "}
+                    Separate cost today: <strong>{money(combinedStandalone)}{t.per}</strong>{" "}
                     combined. The integrated row is one shared instance replacing them.
                     Stage 2 tests the integrated and transition costs{" "}
                     {pct(COST_BUFFER)} either side.
