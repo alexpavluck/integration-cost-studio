@@ -5,7 +5,6 @@ import { createBlankScenario, createExampleScenario, type Scenario } from "../li
 import { comparePlanToBest, runStage1, type Objective } from "../lib/optimizer.ts";
 import { runStage2 } from "../lib/robustness.ts";
 import { buildShareUrl, readStateFromHash } from "../lib/share.ts";
-import { setPlannedIntegration } from "../lib/scenario-edits.ts";
 import { periodTerms } from "../lib/period.ts";
 import { DataEntry } from "./components/DataEntry.tsx";
 import { ConstraintSetup } from "./components/ConstraintSetup.tsx";
@@ -150,8 +149,6 @@ export default function Home() {
               stage1={stage1}
               objective={objective}
               onObjectiveChange={setObjective}
-              comparison={comparison}
-              onAdopt={(ids) => setScenario(setPlannedIntegration(scenario, ids))}
               selectedFinalistId={selectedFinalistId}
               onSelectFinalist={setSelectedFinalistId}
             />
