@@ -15,9 +15,8 @@ import { createExampleScenario } from "../lib/model.ts";
 
 const draw = (
   staffHours: number,
-  vehicleDays: number,
   fieldDays: number,
-): ResourceDraw => ({ staffHours, vehicleDays, fieldDays });
+): ResourceDraw => ({ staffHours, fieldDays });
 
 const entry = (
   standaloneCost: number,
@@ -35,12 +34,12 @@ function makeScenario(overrides?: {
     canIntegrate: true,
     governmentFunded: overrides?.governmentFundedA ?? false,
     perProgram: {
-      p1: entry(100, draw(10, 1, 1)),
-      p2: entry(80, draw(8, 1, 1)),
+      p1: entry(100, draw(10, 1)),
+      p2: entry(80, draw(8, 1)),
     },
     integratedCost: 150,
     transitionCost: 60,
-    integratedResourceDraw: draw(14, 1, 1),
+    integratedResourceDraw: draw(14, 1),
   };
   const categoryB: Category = {
     id: "b",
@@ -48,12 +47,12 @@ function makeScenario(overrides?: {
     canIntegrate: false, // non-negotiable
     governmentFunded: false,
     perProgram: {
-      p1: entry(40, draw(5, 0, 1)),
-      p2: entry(30, draw(4, 0, 1)),
+      p1: entry(40, draw(5, 1)),
+      p2: entry(30, draw(4, 1)),
     },
     integratedCost: 0,
     transitionCost: 0,
-    integratedResourceDraw: draw(0, 0, 0),
+    integratedResourceDraw: draw(0, 0),
   };
   return {
     programs: [
@@ -62,7 +61,7 @@ function makeScenario(overrides?: {
     ],
     categories: [categoryA, categoryB],
     constraints: {
-      resourceCeilings: draw(overrides?.staffCeiling ?? 1000, 1000, 1000),
+      resourceCeilings: draw(overrides?.staffCeiling ?? 1000, 1000),
       fundingCeiling: overrides?.fundingCeiling ?? 100000,
       amortizationYears: 5,
       horizonYears: 5,

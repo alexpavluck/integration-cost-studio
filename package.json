@@ -10,7 +10,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint .",
-    "test": "node --test tests/cost-model.test.ts tests/cost-engine.test.ts tests/optimizer.test.ts tests/robustness.test.ts tests/format.test.ts tests/share.test.ts"
+    "test": "node --test tests/cost-model.test.ts tests/cost-engine.test.ts tests/optimizer.test.ts tests/robustness.test.ts tests/format.test.ts tests/share.test.ts tests/independent-check.test.ts"
   },
   "dependencies": {
     "next": "16.2.6",

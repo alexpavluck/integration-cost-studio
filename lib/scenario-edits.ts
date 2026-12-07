@@ -15,7 +15,7 @@ import {
 import type { Period } from "./period.ts";
 
 function zeroDraw(): ResourceDraw {
-  return { staffHours: 0, vehicleDays: 0, fieldDays: 0 };
+  return { staffHours: 0, fieldDays: 0 };
 }
 
 function mapCategory(

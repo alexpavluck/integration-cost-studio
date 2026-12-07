@@ -4,7 +4,7 @@
 // gets the exact same inputs loaded client-side.
 
 import type { Scenario } from "./model.ts";
-import type { Objective } from "./optimizer.ts";
+import { OBJECTIVES, type Objective } from "./optimizer.ts";
 import { PERIODS } from "./period.ts";
 
 export type SharedState = { v: 2; scenario: Scenario; objective: Objective };
@@ -56,6 +56,33 @@ function migrateCategory(category: LegacyCategory & Record<string, unknown>) {
   return { ...rest, canIntegrate: category.shareable === true };
 }
 
+/**
+ * Vehicles used to be a resource type; it was removed. Older links still carry
+ * `vehicleDays` in every draw and in the ceilings, so it is dropped on load.
+ */
+function dropVehicles<T>(draw: T): T {
+  if (!draw || typeof draw !== "object") return draw;
+  const rest = { ...(draw as Record<string, unknown>) };
+  delete rest.vehicleDays;
+  return rest as T;
+}
+
+function migrateVehicles(category: Record<string, unknown>) {
+  const perProgram = category.perProgram as Record<string, Record<string, unknown>> | undefined;
+  return {
+    ...category,
+    integratedResourceDraw: dropVehicles(category.integratedResourceDraw),
+    perProgram: perProgram
+      ? Object.fromEntries(
+          Object.entries(perProgram).map(([id, entry]) => [
+            id,
+            { ...entry, resourceDraw: dropVehicles(entry.resourceDraw) },
+          ]),
+        )
+      : perProgram,
+  };
+}
+
 /** JSON → UTF-8 bytes → URL-safe base64 (no padding). */
 export function encodeState(state: SharedState): string {
   const json = JSON.stringify(state);
@@ -76,16 +103,24 @@ export function decodeState(encoded: string): SharedState | null {
     const bytes = Uint8Array.from(binary, (char) => char.charCodeAt(0));
     const parsed = JSON.parse(new TextDecoder().decode(bytes));
     if (!isSharedState(parsed)) return null;
+    const constraints = parsed.scenario.constraints as Record<string, unknown>;
     return {
       v: 2,
-      objective: parsed.objective,
+      // A link saved while minimizing vehicles falls back to cost.
+      objective: OBJECTIVES.some((o) => o.id === parsed.objective) ? parsed.objective : "cost",
       scenario: {
         ...parsed.scenario,
+        constraints: {
+          ...constraints,
+          resourceCeilings: dropVehicles(constraints.resourceCeilings),
+        },
         // Links made before v2 carry no period; they were always per year.
         period: PERIODS.some((p) => p.id === parsed.scenario.period)
           ? parsed.scenario.period
           : "year",
-        categories: parsed.scenario.categories.map((c) => migrateCostRanges(migrateCategory(c))),
+        categories: parsed.scenario.categories.map((c) =>
+          migrateVehicles(migrateCostRanges(migrateCategory(c))),
+        ),
       },
     } as SharedState;
   } catch {

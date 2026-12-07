@@ -165,15 +165,15 @@ test("a category that cannot integrate never appears in any bundle", () => {
 
 test("stage1 output records the objective it was ranked on", () => {
   const scenario = createExampleScenario();
-  assert.equal(runStage1(scenario, "vehicleDays").objective, "vehicleDays");
+  assert.equal(runStage1(scenario, "fieldDays").objective, "fieldDays");
 });
 
-test("the four objectives do not all pick the same bundle", () => {
+test("the objectives do not all pick the same bundle", () => {
   const scenario = createExampleScenario();
-  const picks = (["cost", "staffHours", "vehicleDays", "fieldDays"] as const).map(
+  const picks = (["cost", "staffHours", "fieldDays"] as const).map(
     (objective) => runStage1(scenario, objective).finalists[0]?.id ?? "none",
   );
-  assert.equal(new Set(picks).size, 4, `expected four distinct optima, got ${picks.join(" | ")}`);
+  assert.equal(new Set(picks).size, 3, `expected three distinct optima, got ${picks.join(" | ")}`);
 });
 
 test("seeded costs are actual values, not thousands", () => {
