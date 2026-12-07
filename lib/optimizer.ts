@@ -34,7 +34,6 @@ import {
 export const OBJECTIVES = [
   { id: "cost", label: "Cost", unit: "$ annualized" },
   { id: "staffHours", label: "Number of people", unit: "people" },
-  { id: "vehicleDays", label: "Number of vehicles", unit: "vehicles" },
   { id: "fieldDays", label: "Number of days", unit: "days" },
 ] as const;
 

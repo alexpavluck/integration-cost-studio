@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import { readFileSync } from "node:fs";
 import { createExampleScenario } from "../lib/model.ts";
 import {
   buildShareUrl,
@@ -118,4 +119,28 @@ test("a pre-v2 link's cost ranges keep their point estimates", () => {
     decoded?.scenario.categories.map((c) => [c.integratedCost, c.transitionCost]),
     scenario.categories.map((c) => [c.integratedCost, c.transitionCost]),
   );
+});
+
+test("a link saved before vehicles were removed loads without them", () => {
+  const url = readFileSync(
+    new URL("../saved-sessions/2026-12-07-before-vehicle-removal.url", import.meta.url),
+    "utf8",
+  ).trim();
+  const state = readStateFromHash(url.slice(url.indexOf("#")));
+  assert.ok(state);
+  const { scenario } = state;
+  assert.ok(!JSON.stringify(scenario).includes("vehicleDays"));
+  assert.deepEqual(scenario.constraints.resourceCeilings, { staffHours: 350, fieldDays: 270 });
+  assert.equal(scenario.constraints.fundingCeiling, 1765000);
+  const training = scenario.categories.find((c) => c.id === "training")!;
+  assert.deepEqual(training.perProgram.mda.resourceDraw, { staffHours: 40, fieldDays: 15 });
+  assert.deepEqual(training.integratedResourceDraw, { staffHours: 52, fieldDays: 30 });
+  assert.equal(training.integratedCost, 210000);
+  assert.equal(scenario.categories.length, 6);
+});
+
+test("a link that minimized vehicles falls back to cost", () => {
+  const scenario = createExampleScenario();
+  const encoded = encodeState({ v: 2, scenario, objective: "vehicleDays" as never });
+  assert.equal(decodeState(encoded)?.objective, "cost");
 });

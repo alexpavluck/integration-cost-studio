@@ -14,7 +14,7 @@ export function ConstraintSetup({
 }: {
   scenario: Scenario;
   setScenario: (next: Scenario) => void;
-  /** Total people / vehicles / days of every component entered, run separately. */
+  /** Total people / days of every component entered, run separately. */
   baselineUsage: ResourceDraw;
   /** Total cost of every component entered, run separately. */
   statusQuoCost: number;

@@ -18,7 +18,6 @@ import { DEFAULT_PERIOD, periodsPerYear, type Period } from "./period.ts";
 // existing share links still load.
 export const RESOURCE_TYPES = [
   { id: "staffHours", label: "Number of people", ceilingLabel: "Number of people", unit: "people" },
-  { id: "vehicleDays", label: "Number of vehicles", ceilingLabel: "Number of vehicles", unit: "vehicles" },
   {
     id: "fieldDays",
     label: "Number of days",
@@ -132,14 +131,12 @@ export type MergeSelection = ReadonlySet<string>;
 
 const zeroDraw = (): ResourceDraw => ({
   staffHours: 0,
-  vehicleDays: 0,
   fieldDays: 0,
 });
 
 export function addDraw(a: ResourceDraw, b: ResourceDraw): ResourceDraw {
   return {
     staffHours: a.staffHours + b.staffHours,
-    vehicleDays: a.vehicleDays + b.vehicleDays,
     fieldDays: a.fieldDays + b.fieldDays,
   };
 }
@@ -182,9 +179,9 @@ export function interpRange(range: CostRange, fraction: number): number {
  * Two generically-named vertical programs that share field infrastructure
  * (modeled on an NTD mass-drug-administration + eye-health pairing). Numbers are
  * illustrative dollar figures chosen so the merges trade against one another:
- * central training needs fewer people but more travel, a shared fleet needs
- * fewer vehicles but more coordination and longer deployments, joint supervision
- * needs fewer days but more people and trips. That is what makes the four objectives
+ * central training needs fewer people but more days, a shared fleet needs
+ * more coordination and longer deployments, joint supervision
+ * needs fewer days but more people. That is what makes the objectives
  * land on four different bundles instead of agreeing. Distribution saves
  * the least and carries the largest transition cost — attractive on every
  * objective, fragile under the downside — so Stage 2 still has a favourite
@@ -226,24 +223,24 @@ export function createExampleScenario(): Scenario {
     category(
       "training", "Training", true,
       {
-        mda: entry(150000, { staffHours: 40, vehicleDays: 2, fieldDays: 15 }),
-        eye: entry(120000, { staffHours: 36, vehicleDays: 2, fieldDays: 13 }),
+        mda: entry(150000, { staffHours: 40, fieldDays: 15 }),
+        eye: entry(120000, { staffHours: 36, fieldDays: 13 }),
       },
       210000,
       120000,
-      { staffHours: 52, vehicleDays: 4, fieldDays: 30 },
+      { staffHours: 52, fieldDays: 30 },
     ),
-    // Shared fleet: fewer vehicles, but more coordination and longer
+    // Shared fleet: more coordination and longer
     // deployments once routes are consolidated.
     category(
       "transport", "Transportation", true,
       {
-        mda: entry(210000, { staffHours: 20, vehicleDays: 12, fieldDays: 30 }),
-        eye: entry(180000, { staffHours: 18, vehicleDays: 10, fieldDays: 25 }),
+        mda: entry(210000, { staffHours: 20, fieldDays: 30 }),
+        eye: entry(180000, { staffHours: 18, fieldDays: 25 }),
       },
       330000,
       90000,
-      { staffHours: 47, vehicleDays: 14, fieldDays: 62 },
+      { staffHours: 47, fieldDays: 62 },
     ),
     // Deliberately fragile: barely beats standalone at the estimate (420k vs
     // 440k, so +10% already loses money) with the largest transition cost, yet
@@ -252,46 +249,46 @@ export function createExampleScenario(): Scenario {
     category(
       "distribution", "Distribution", true,
       {
-        mda: entry(240000, { staffHours: 50, vehicleDays: 8, fieldDays: 45 }),
-        eye: entry(200000, { staffHours: 44, vehicleDays: 7, fieldDays: 40 }),
+        mda: entry(240000, { staffHours: 50, fieldDays: 45 }),
+        eye: entry(200000, { staffHours: 44, fieldDays: 40 }),
       },
       420000,
       190000,
-      { staffHours: 90, vehicleDays: 14, fieldDays: 60 },
+      { staffHours: 90, fieldDays: 60 },
     ),
     // Joint supervision visits: fewer days, more people and trips.
     category(
       "supervision", "Supervision", true,
       {
-        mda: entry(160000, { staffHours: 30, vehicleDays: 6, fieldDays: 35 }),
-        eye: entry(140000, { staffHours: 27, vehicleDays: 5, fieldDays: 31 }),
+        mda: entry(160000, { staffHours: 30, fieldDays: 35 }),
+        eye: entry(140000, { staffHours: 27, fieldDays: 31 }),
       },
       290000,
       100000,
-      { staffHours: 70, vehicleDays: 12, fieldDays: 40 },
+      { staffHours: 70, fieldDays: 40 },
     ),
     // Government funded when merged: leaves the program's books and capacity.
     category(
       "data", "Data & M&E", true,
       {
-        mda: entry(110000, { staffHours: 25, vehicleDays: 1, fieldDays: 10 }),
-        eye: entry(95000, { staffHours: 22, vehicleDays: 1, fieldDays: 9 }),
+        mda: entry(110000, { staffHours: 25, fieldDays: 10 }),
+        eye: entry(95000, { staffHours: 22, fieldDays: 9 }),
       },
       150000,
       80000,
-      { staffHours: 30, vehicleDays: 1, fieldDays: 12 },
+      { staffHours: 30, fieldDays: 12 },
       true,
     ),
     // Drug-specific: policy forbids merging, whatever the numbers say.
     category(
       "safety", "Drug safety monitoring", false,
       {
-        mda: entry(90000, { staffHours: 15, vehicleDays: 2, fieldDays: 12 }),
-        eye: entry(70000, { staffHours: 12, vehicleDays: 1, fieldDays: 10 }),
+        mda: entry(90000, { staffHours: 15, fieldDays: 12 }),
+        eye: entry(70000, { staffHours: 12, fieldDays: 10 }),
       },
       0,
       0,
-      { staffHours: 0, vehicleDays: 0, fieldDays: 0 },
+      { staffHours: 0, fieldDays: 0 },
     ),
   ];
 
@@ -309,7 +306,7 @@ export function createExampleScenario(): Scenario {
   const constraints: Constraints = {
     // Days available bites: the status quo needs 275 days against 270 available, so
     // doing nothing is not an option and some arrangements are ruled out.
-    resourceCeilings: { staffHours: 350, vehicleDays: 60, fieldDays: 270 },
+    resourceCeilings: { staffHours: 350, fieldDays: 270 },
     fundingCeiling: statusQuoCost,
     amortizationYears: 5,
     horizonYears: 5,
