@@ -16,6 +16,7 @@ import {
   updateCategory,
   updateEntry,
   updateEntryResource,
+  updateIntegratedPopulation,
   updateIntegratedResource,
   updatePeriod,
   updateProgram,
@@ -64,6 +65,15 @@ export function DataEntry({
                 value={program.name}
                 onChange={(value) => setScenario(updateProgram(scenario, program.id, { name: value }))}
               />
+              <label className="population-field">
+                <span>Target population</span>
+                <NumberInput
+                  ariaLabel={`Total target population for ${program.name}`}
+                  step={1000}
+                  value={program.targetPopulation ?? 0}
+                  onChange={(value) => setScenario(updateProgram(scenario, program.id, { targetPopulation: value }))}
+                />
+              </label>
               {programs.length > 2 ? (
                 <button
                   className="remove-button"
@@ -76,7 +86,24 @@ export function DataEntry({
               ) : null}
             </div>
           ))}
+          <div className="program-chip integrated-chip">
+            <span className="program-name fixed-name">Integrated</span>
+            <label className="population-field">
+              <span>Target population</span>
+              <NumberInput
+                ariaLabel="Total target population for the integrated group"
+                step={1000}
+                value={scenario.integratedTargetPopulation ?? 0}
+                onChange={(value) => setScenario(updateIntegratedPopulation(scenario, value))}
+              />
+            </label>
+          </div>
         </div>
+        <p className="card-hint programs-hint">
+          Target populations are {t.perWord} and feed the cost per treatment on Decide.
+          The integrated group is the population the combined campaign reaches, which
+          can be smaller than the programs added together where they overlap.
+        </p>
       </section>
 
       <section className="card period-card" aria-labelledby="period-title">
@@ -143,6 +170,27 @@ export function DataEntry({
                       }
                     />
                     <span>{category.canIntegrate ? "Can be integrated" : "Never integrate"}</span>
+                  </label>
+                  <label
+                    className={`shareable-toggle cpt-toggle${category.excludeFromCostPerTreatment ? " excluded" : " on"}`}
+                    title="Whether this component's cost counts toward the cost per treatment on Decide. It still counts toward savings and limits."
+                  >
+                    <input
+                      type="checkbox"
+                      checked={!category.excludeFromCostPerTreatment}
+                      onChange={(event) =>
+                        setScenario(
+                          updateCategory(scenario, category.id, {
+                            excludeFromCostPerTreatment: !event.target.checked,
+                          }),
+                        )
+                      }
+                    />
+                    <span>
+                      {category.excludeFromCostPerTreatment
+                        ? "Excluded from cost per treatment"
+                        : "In cost per treatment"}
+                    </span>
                   </label>
                 </div>
                 {categories.length > 1 ? (

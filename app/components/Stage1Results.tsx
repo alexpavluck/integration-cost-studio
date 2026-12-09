@@ -45,9 +45,10 @@ export function Stage1Results({
         <p className="screen-lead">
           Pick what to optimize. Whatever you choose, resource ceilings and the
           funding envelope stay hard constraints. Of{" "}
-          <strong>{stage1.feasibleCount}</strong> feasible arrangements
-          {stage1.infeasibleCount > 0 ? ` (${stage1.infeasibleCount} excluded by constraints)` : ""},
-          these are the best on <strong>{objectiveLabel.toLowerCase()}</strong> that merge
+          <strong>{stage1.feasibleCount + stage1.infeasibleCount}</strong> possible
+          combinations, <strong>{stage1.feasibleCount}</strong> are feasible and{" "}
+          <strong>{stage1.infeasibleCount}</strong> are excluded by constraints. Of
+          the feasible ones, these are the best on <strong>{objectiveLabel.toLowerCase()}</strong> that merge
           something. Treat them as <strong>finalists, not the answer</strong> —
           Stage 2 stress-tests their cost robustness. Pick one to stress-test
           below.

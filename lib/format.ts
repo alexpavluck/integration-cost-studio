@@ -11,6 +11,14 @@ export function money(value: number, compact = false): string {
   return `$${rounded.toLocaleString()}`;
 }
 
+/**
+ * Money to the cent, for small unit costs such as cost per treatment, where
+ * rounding to whole dollars would show most values as "$0" or "$1".
+ */
+export function moneyCents(value: number): string {
+  return `$${value.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
+}
+
 /** Signed money, e.g. "+$120,000" / "−$40,000" (true minus sign, not a hyphen). */
 export function signedMoney(value: number, compact = false): string {
   const sign = value >= 0 ? "+" : "−";

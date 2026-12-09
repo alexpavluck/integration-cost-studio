@@ -36,7 +36,9 @@ body {
     radial-gradient(circle at 4% 12%, rgba(155, 220, 240, 0.25), transparent 25rem),
     var(--paper);
   color: var(--ink);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-sans), system-ui, sans-serif;
+  /* Figures line up in columns across the tables and inputs. */
+  font-variant-numeric: tabular-nums;
 }
 
 button,
@@ -742,10 +744,7 @@ footer {
   box-shadow: var(--shadow);
 }
 
-.finalist-card.cheapest {
-  border-color: var(--teal);
-  box-shadow: 0 0 0 1px var(--teal), var(--shadow);
-}
+
 
 .finalist-top {
   display: flex;
@@ -1174,7 +1173,6 @@ footer {
 
 .verdict-card {
   border: 1px solid var(--line);
-  border-left-width: 4px;
   border-radius: 12px;
   padding: 16px;
   background: var(--panel);
@@ -1196,10 +1194,6 @@ footer {
 .verdict-card.selected {
   box-shadow: 0 0 0 2px var(--teal);
 }
-
-.verdict-card.pos { border-left-color: var(--teal); }
-.verdict-card.warn { border-left-color: var(--orange); }
-.verdict-card.neg { border-left-color: var(--warning); }
 
 .verdict-top {
   display: flex;
@@ -1598,7 +1592,7 @@ footer p {
 
 .finalist-card.selected {
   border-color: var(--teal);
-  box-shadow: inset 0 0 0 1px var(--teal);
+  box-shadow: 0 0 0 1px var(--teal), var(--shadow);
 }
 
 .selected-tag {
@@ -1832,4 +1826,45 @@ footer p {
 /* The selected-option box is mint itself, so a mint "Robust" pill vanished on it. */
 .recommendation .verdict-badge.pos {
   background: #fff;
+}
+
+/* ---- target populations & cost per treatment ---- */
+.population-field {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.population-field .num-field input { width: 110px; }
+.integrated-chip {
+  border-color: var(--teal);
+  background: var(--mint);
+}
+.fixed-name {
+  min-width: 0;
+  padding-right: 8px;
+  color: var(--teal-dark);
+}
+.programs-hint { display: block; margin: 10px 0 0; }
+.cpt-toggle.excluded {
+  border-style: dashed;
+  color: var(--muted);
+}
+.cpt-card { margin-top: 18px; }
+.cpt-table th small {
+  display: block;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--muted);
+}
+.cpt-table td,
+.cpt-table thead th:not(:first-child) { text-align: right; }
+.cpt-integrated { background: var(--mint); }
+.cpt-note {
+  margin: 10px 0 0;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.5;
 }
