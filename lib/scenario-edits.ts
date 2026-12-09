@@ -44,6 +44,13 @@ export function updateProgram(
   };
 }
 
+export function updateIntegratedPopulation(
+  scenario: Scenario,
+  integratedTargetPopulation: number,
+): Scenario {
+  return { ...scenario, integratedTargetPopulation };
+}
+
 export function updatePeriod(scenario: Scenario, period: Period): Scenario {
   return { ...scenario, period };
 }
@@ -79,6 +86,7 @@ export function updateCategory(
       | "governmentFunded"
       | "integratedCost"
       | "transitionCost"
+      | "excludeFromCostPerTreatment"
     >
   >,
 ): Scenario {
@@ -184,6 +192,7 @@ export function addProgram(scenario: Scenario): Scenario {
   const program: Program = {
     id,
     name: `Program ${scenario.programs.length + 1}`,
+    targetPopulation: 0,
   };
   const categories = scenario.categories.map((category) => ({
     ...category,

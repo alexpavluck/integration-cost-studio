@@ -73,11 +73,20 @@ export type Category = {
   transitionCost: number;
   /** Resources the single shared instance consumes per year. */
   integratedResourceDraw: ResourceDraw;
+  /**
+   * Leave this component out of the cost-per-treatment figure on Decide (e.g.
+   * overheads that do not scale with the people treated). It changes nothing
+   * else: savings, feasibility and the funding ceiling still count it.
+   * Optional so older share links load (missing ⇒ included).
+   */
+  excludeFromCostPerTreatment?: boolean;
 };
 
 export type Program = {
   id: ProgramId;
   name: string;
+  /** People this program targets per period, for cost per treatment. Optional: missing ⇒ 0 (not set). */
+  targetPopulation?: number;
 };
 
 export type Constraints = {
@@ -120,6 +129,12 @@ export type Scenario = {
    */
   period?: Period;
   programs: Program[];
+  /**
+   * People the integrated group targets per period — the denominator of the
+   * selected option's cost per treatment. Entered separately from the programs'
+   * populations because integrated campaigns overlap. Optional: missing ⇒ 0.
+   */
+  integratedTargetPopulation?: number;
   categories: Category[];
   constraints: Constraints;
 };
@@ -189,8 +204,8 @@ export function interpRange(range: CostRange, fraction: number): number {
  */
 export function createExampleScenario(): Scenario {
   const programs: Program[] = [
-    { id: "mda", name: "Program 1" },
-    { id: "eye", name: "Program 2" },
+    { id: "mda", name: "Program 1", targetPopulation: 1_000_000 },
+    { id: "eye", name: "Program 2", targetPopulation: 800_000 },
   ];
 
   const category = (
@@ -312,7 +327,15 @@ export function createExampleScenario(): Scenario {
     horizonYears: 5,
   };
 
-  return { period: DEFAULT_PERIOD, programs, categories, constraints };
+  // The two programs' target areas overlap, so the integrated group reaches
+  // fewer people than the two populations added together.
+  return {
+    period: DEFAULT_PERIOD,
+    programs,
+    integratedTargetPopulation: 1_200_000,
+    categories,
+    constraints,
+  };
 }
 
 // --- blank template ----------------------------------------------------------
@@ -325,8 +348,8 @@ export function createExampleScenario(): Scenario {
  */
 export function createBlankScenario(period: Period = DEFAULT_PERIOD): Scenario {
   const programs: Program[] = [
-    { id: "prog-1", name: "Program 1" },
-    { id: "prog-2", name: "Program 2" },
+    { id: "prog-1", name: "Program 1", targetPopulation: 0 },
+    { id: "prog-2", name: "Program 2", targetPopulation: 0 },
   ];
   const perProgram: Record<ProgramId, ProgramEntry> = {};
   for (const program of programs) {
@@ -347,6 +370,7 @@ export function createBlankScenario(period: Period = DEFAULT_PERIOD): Scenario {
   return {
     period,
     programs,
+    integratedTargetPopulation: 0,
     categories,
     constraints: {
       resourceCeilings: zeroDraw(),

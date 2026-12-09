@@ -1,6 +1,7 @@
 "use client";
 
-import { money, paybackLabel, pct, signedMoney } from "../../lib/format.ts";
+import { costPerTreatment } from "../../lib/cost-per-treatment.ts";
+import { money, moneyCents, paybackLabel, pct, signedMoney } from "../../lib/format.ts";
 import type { Scenario } from "../../lib/model.ts";
 import { countOf, periodTerms } from "../../lib/period.ts";
 import type { BundleRobustness, Stage2Output } from "../../lib/robustness.ts";
@@ -44,6 +45,8 @@ export function DecisionView({
 
   const { bundle, summary } = selected;
   const verdict = verdictFor(selected);
+  const cpt = costPerTreatment(scenario, bundle.mergedCategoryIds);
+  const cptRows = [...cpt.programs, cpt.integrated];
 
   return (
     <div className="screen">
@@ -90,6 +93,52 @@ export function DecisionView({
           <AttributeMap scenario={scenario} bundle={bundle} />
         </div>
       </div>
+
+      <section className="card cpt-card" aria-labelledby="cpt-title">
+        <div className="card-head">
+          <h3 id="cpt-title">Cost per treatment</h3>
+          <span className="card-hint">
+            Component costs {t.perWord} ÷ target population
+          </span>
+        </div>
+        <div className="table-scroll">
+          <table className="entry-table cpt-table">
+            <thead>
+              <tr>
+                <th scope="col">Group</th>
+                <th scope="col">Component costs {t.per}</th>
+                <th scope="col">Target population</th>
+                <th scope="col">Cost per treatment</th>
+              </tr>
+            </thead>
+            <tbody>
+              {cptRows.map((row) => (
+                <tr key={row.id} className={row.id === "integrated" ? "cpt-integrated" : undefined}>
+                  <th scope="row">
+                    {row.name}
+                    <small>{row.id === "integrated" ? "Selected option" : "Vertical, today"}</small>
+                  </th>
+                  <td>{money(row.cost)}</td>
+                  <td>{row.population > 0 ? row.population.toLocaleString("en-US") : "—"}</td>
+                  <td>
+                    <strong>{row.perTreatment === null ? "—" : moneyCents(row.perTreatment)}</strong>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        <p className="cpt-note">
+          Programs are costed as they run today, each component separate. The
+          integrated row costs the selected option: merged components at their
+          shared-instance cost (including any country-funded share), the rest at
+          their combined separate cost. One-time transition costs are left out.
+          {cpt.excluded.length > 0 ? ` Excluded: ${cpt.excluded.join(", ")}.` : ""}
+          {cptRows.some((row) => row.perTreatment === null)
+            ? " A dash means no target population has been entered on Set up."
+            : ""}
+        </p>
+      </section>
     </div>
   );
 }
